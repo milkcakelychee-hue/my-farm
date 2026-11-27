@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { GameDate } from './data/save'
 import { updateSave, useSave } from './data/useSave'
 import { buildDraft, loadBuildings } from './buildpicker'
+import { bundleDraft, loadBundles } from './pickdonate'
 import { WhenPicker } from './addtodo'
 import { Back, Empty, Label, n, Pic, Primary } from './kit'
 
@@ -31,12 +32,23 @@ async function buildTasks(): Promise<DraftTask[]> {
   return out
 }
 
-export function ReviewTasks() {
+async function bundleTasks(): Promise<DraftTask[]> {
+  const all = await loadBundles()
+  const out: DraftTask[] = []
+  for (const k of bundleDraft.picks) {
+    const [bid, iid] = k.split(':')
+    const b = all.find((x) => x.id === bid), i = b?.items.find((x) => x.item_id === iid)
+    if (b && i) out.push({ key: k, title: `ส่ง ${i.name_en}${i.qty > 1 ? ` × ${i.qty}` : ''}`, img: i.image_id, sub: b.name_en + (i.min_quality !== 'normal' ? ` · คุณภาพ ${i.min_quality}` : ''), main: true, template: 'bundle' })
+  }
+  return out
+}
+
+export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' }) {
   const s = useSave()
   const [tasks, setTasks] = useState<DraftTask[] | null>(null)
   const [off, setOff] = useState<Set<string>>(new Set())
   const [due, setDue] = useState<GameDate | null | undefined>(undefined)
-  useEffect(() => { buildTasks().then(setTasks, () => setTasks([])) }, [])
+  useEffect(() => { (kind === 'bundle' ? bundleTasks() : buildTasks()).then(setTasks, () => setTasks([])) }, [kind])
   if (!s) return null
   const when = due === undefined ? s.date : due
   const on = (tasks ?? []).filter((t) => !off.has(t.key))
@@ -45,7 +57,7 @@ export function ReviewTasks() {
     if (!on.length) return
     const now = new Date().toISOString()
     updateSave((x) => ({ ...x, todos: [...x.todos, ...on.map((t) => ({ id: crypto.randomUUID(), title: t.title, status: 'open' as const, due: when ?? undefined, template: t.template, createdAt: now }))] }))
-    buildDraft.qty = {}; buildDraft.other = ''
+    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []
     location.hash = '#/0'
   }
   const row = (t: DraftTask) => (
@@ -67,7 +79,7 @@ export function ReviewTasks() {
       </div>
       <div style={{ flex: 1, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         {tasks == null ? <Empty>กำลังโหลด…</Empty> : tasks.length === 0 ? <Empty>ยังไม่ได้เลือกอะไร · ย้อนกลับไปเลือกก่อน</Empty> : <>
-          <div style={{ display: 'flex', flexDirection: 'column' }}><Label>งานหลัก</Label>{main.map(row)}</div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}><Label>{kind === 'bundle' ? `ของที่จะส่ง · ${main.length} ชิ้น` : 'งานหลัก'}</Label>{main.map(row)}</div>
           {rest.length > 0 && <div style={{ display: 'flex', flexDirection: 'column' }}><Label>เก็บวัตถุดิบ · {rest.length} งาน</Label>{rest.map(row)}</div>}
           <WhenPicker value={when} onChange={setDue} today={s.date} />
         </>}

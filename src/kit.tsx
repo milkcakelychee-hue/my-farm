@@ -9,10 +9,11 @@ export const n = (v: number) => v.toLocaleString('en-US')
 export const SEASON_TH: Record<string, string> = { Spring: 'ใบไม้ผลิ', Summer: 'ร้อน', Fall: 'ใบไม้ร่วง', Winter: 'หนาว' }
 
 /** รูปจากเกม (image.id) ถ้ายังไม่มีรูปเป็นกรอบเส้นประ */
-export function Pic({ id, size = 40, r = 9, alt = '' }: { id?: string | null; size?: number; r?: number; alt?: string }) {
+export function Pic({ id, size = 40, r = 9, alt = '', frame = true }: { id?: string | null; size?: number; r?: number; alt?: string; frame?: boolean }) {
   const f = icon(id)
   const box: S = { width: size, height: size, borderRadius: r, flexShrink: 0, boxSizing: 'border-box' }
   if (!f) return <span aria-hidden="true" style={{ ...box, border: '1.5px dashed var(--slot)', display: 'inline-block' }} />
+  if (!frame) return <img src={`${BASE}img/${f}`} alt={alt} width={size} height={size} style={{ objectFit: 'contain', imageRendering: 'pixelated', flexShrink: 0 }} />
   const inner = Math.round(size * 0.78)
   return (
     <span style={{ ...box, border: '1px solid var(--line2)', background: '#FFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
