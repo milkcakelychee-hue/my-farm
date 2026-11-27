@@ -14,7 +14,7 @@ let soCache: Promise<{ orders: SO[]; targets: SOT[] }> | null = null
 export const loadSpecialOrders = () => (soCache ??= Promise.all([
   query<SO>(`SELECT o.id, o.name_en, o.requester_npc_id AS npc_id, p.name_en AS npc_name, p.image_id, o.days, o.repeatable, o.prerequisite_en, o.objective_en
     FROM special_order o LEFT JOIN npc p ON p.id = o.requester_npc_id ORDER BY o.sort`),
-  query<SOT>(`SELECT t.order_id, t.seq, t.label_en, t.qty, t.one_of, t.season, COALESCE(i.image_id, m.image_id) AS image_id
+  query<SOT>(`SELECT t.order_id, t.seq, COALESCE(m.name_en, t.label_en) AS label_en, t.qty, t.one_of, t.season, COALESCE(i.image_id, m.image_id) AS image_id
     FROM special_order_target t LEFT JOIN item i ON i.id = t.item_id LEFT JOIN monster m ON m.id = t.monster_id ORDER BY t.order_id, t.seq`),
 ]).then(([orders, targets]) => ({ orders, targets })))
 
