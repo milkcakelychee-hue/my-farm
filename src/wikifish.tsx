@@ -7,6 +7,9 @@ import { arr, fishSpots, hhmm, MAP_FILE, SPOTS, weatherTh } from './wiki'
 import { Back, Empty, n, NA, Pic, Seg, SEASON_TH, Sve } from './kit'
 import { query } from './data/gamedb'
 
+// รูปจากเกมแทนสถานที่ที่ไม่อยู่บนแผนที่ (ชั่วคราว รอ Blue เลือก)
+const OFF_IMG: Record<string, string> = { swamp: 'img_void_salmon', desert: 'img_warp_totem_desert', island: 'img_warp_totem_island', market: 'img_midnight_squid', other: 'img_map_sve' }
+
 export function WikiFish2() {
   const s = useSave()
   const [all, setAll] = useState<(FishRow & { image_id: string | null })[] | null>(null)
@@ -23,7 +26,7 @@ export function WikiFish2() {
   const counts: Record<string, number> = {}
   inSeason.forEach((f) => fishSpots(f).forEach((k) => { counts[k] = (counts[k] ?? 0) + 1 }))
   const list = inSeason.filter((f) => (!spot || fishSpots(f).includes(spot)) && `${f.name_en} ${f.name_th ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
-  const off = [...SPOTS.filter((x) => x.x == null && counts[x.key]), ...(counts.other ? [{ key: 'other', th: 'สถานที่ SVE / อื่น ๆ' }] : [])]
+  const off = [...SPOTS.filter((x) => x.x == null && counts[x.key]), ...(counts.other ? [{ key: 'other', th: 'SVE / อื่น ๆ' }] : [])]
   const spotTh = spot ? (SPOTS.find((x) => x.key === spot)?.th ?? 'สถานที่ SVE / อื่น ๆ') : 'ทุกที่'
   const H = 230, W = Math.round(H * 400 / 244)
   const scroller = (el: HTMLDivElement | null) => { if (el && !el.dataset.init) { el.dataset.init = '1'; requestAnimationFrame(() => { el.scrollLeft = (W - el.clientWidth) / 2 }) } }
@@ -47,11 +50,19 @@ export function WikiFish2() {
               })}
             </div>
           </div>
-          <button onClick={() => setSpot(null)} style={{ position: 'absolute', right: 8, top: 8, height: 32, padding: '0 10px', border: 0, borderRadius: 9, background: '#FFF', fontSize: 12, fontWeight: 700, boxShadow: '0 1px 4px rgba(0,0,0,.12)' }}>ทุกที่</button>
         </div>
         {off.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -16px', padding: '0 16px' }}>
-            {off.map((x) => { const on = spot === x.key; return <button aria-pressed={on} onClick={() => setSpot(on ? null : x.key)} style={{ height: 32, padding: '0 10px', borderRadius: 9, flexShrink: 0, whiteSpace: 'nowrap', fontSize: 12, fontWeight: on ? 700 : 600, background: on ? 'var(--ink)' : '#FFF', color: on ? '#FFF' : 'var(--ink2)', border: on ? 0 : '1px solid var(--line2)' }}>{x.th} {counts[x.key]}</button> })}
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(off.length, 5)}, minmax(0,1fr))`, gap: 6 }}>
+            {off.map((x) => {
+              const on = spot === x.key
+              return (
+                <button aria-pressed={on} onClick={() => setSpot(on ? null : x.key)} style={{ minHeight: 76, borderRadius: 12, padding: '6px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: on ? 'var(--ink)' : '#FFF', color: on ? '#FFF' : 'var(--ink)', border: on ? 0 : '1px solid var(--line2)' }}>
+                  <Pic id={OFF_IMG[x.key]} size={28} r={6} frame={false} />
+                  <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>{x.th}</span>
+                  <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.7 }}>{counts[x.key]} ตัว</span>
+                </button>
+              )
+            })}
           </div>
         )}
         <Seg items={SEASONS.map((x) => ({ v: x as string, label: SEASON_TH[x] }))} value={season} onChange={setSeason} h={36} />
