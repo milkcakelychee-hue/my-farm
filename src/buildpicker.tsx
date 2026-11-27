@@ -22,7 +22,7 @@ export function BuildPicker() {
   const chosen = (all ?? []).filter((b) => (qty[b.id] ?? 0) > 0)
   const nTasks = chosen.reduce((a, b) => a + 1 + b.mats.length + (b.cost_gold ? 1 : 0), 0) + (other.trim() ? 1 : 0)
   const list = (all ?? []).filter((b) => b.builder === tab)
-  const chip = { height: 28, padding: '0 8px 0 4px', borderRadius: 7, background: 'var(--fill2)', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }
+  const chip = { height: 24, padding: '0 6px 0 3px', borderRadius: 6, background: 'var(--fill2)', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }
   const next = () => { buildDraft.qty = qty; buildDraft.other = other.trim(); location.hash = '#/0/add/build/review' }
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -42,17 +42,16 @@ export function BuildPicker() {
           return (
             <div style={{ padding: '12px 0', borderBottom: '1px solid var(--line)', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <Pic id={b.image_id} size={48} r={10} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34 }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{b.name_en}{b.pack === 'sve' && <Sve />}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{b.name_en}{b.pack === 'sve' && <Sve />}<span style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)' }}>· {b.build_days == null ? NA : b.build_days === 0 ? 'ทันที' : `${b.build_days} วัน`}</span></span>
                   <div style={{ borderRadius: 10, outline: q > 0 ? '1.5px solid var(--ink)' : 'none' }}>
                     <Stepper label={`จำนวน ${b.name_en}`} value={q} onChange={(v) => setQty({ ...qty, [b.id]: v })} />
                   </div>
                 </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                <span style={{ ...chip, padding: '0 8px' }}>{b.cost_gold == null ? NA : `${n(b.cost_gold)}g`}</span>
-                {b.mats.map((m) => <span style={chip} title={m.name_en}><Pic id={m.image_id} size={20} r={5} alt={m.name_en} />× {n(m.qty)}</span>)}
-                <span style={{ ...chip, padding: '0 8px', color: 'var(--soft)' }}>{b.build_days == null ? NA : `${b.build_days} วัน`}</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                <span style={{ ...chip, padding: '0 6px' }}>{b.cost_gold == null ? NA : `${n(b.cost_gold)}g`}</span>
+                {b.mats.map((m) => <span style={chip} title={m.name_en}><Pic id={m.image_id} size={18} r={4} alt={m.name_en} />×{n(m.qty)}</span>)}
               </div>
               </div>
             </div>
