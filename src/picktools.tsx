@@ -31,7 +31,7 @@ export function PickTools() {
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <Back title="อัปเกรดเครื่องมือ" />
-        <span style={{ fontSize: 13, color: 'var(--soft)', paddingLeft: 52 }}>แตะขั้นที่มีตอนนี้ แล้วติ๊กอันที่จะอัป</span>
+        <span style={{ fontSize: 13, color: 'var(--soft)', paddingLeft: 52 }}>แตะขั้นที่มีอยู่ตอนนี้ แอปจะบอกขั้นถัดไปให้</span>
       </div>
       <div style={{ flex: 1, padding: '8px 16px 16px' }}>
         {ups == null ? <Empty>กำลังโหลด…</Empty> : [...tools].map(([t, levels]) => {
@@ -47,6 +47,7 @@ export function PickTools() {
                   </label>
                 ) : <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--good)' }}>ขั้นสูงสุดแล้ว</span>}
               </div>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--mute)', marginBottom: -6 }}>ตอนนี้มีขั้น</span>
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${names.length}, minmax(0,1fr))`, gap: 4 }}>
                 {names.map((nm, i) => (
                   <button aria-pressed={i === cur} onClick={() => setLv(t, i)} style={{ height: 32, borderRadius: 8, fontSize: 11, fontWeight: 600, padding: 0, background: i === cur ? 'var(--ink)' : i < cur ? 'var(--fill)' : '#FFF', color: i === cur ? '#FFF' : i < cur ? 'var(--mute)' : 'var(--ink2)', border: i === cur || i < cur ? 0 : '1px solid var(--line2)' }}>{nm}</button>
@@ -54,9 +55,9 @@ export function PickTools() {
               </div>
               {on && next && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginRight: 2 }}>→ {next.level}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginRight: 2 }}>{names[cur]} → อัปเป็น {next.level} ใช้</span>
                   <span style={{ ...chip, padding: '0 6px' }}>{n(next.gold)}g</span>
-                  {next.bar_item_id && <span style={chip}><Pic id={next.bar_img} size={18} r={4} alt={next.bar_name ?? ''} />×{next.bar_qty}</span>}
+                  {next.bar_item_id && <span style={chip}><Pic id={next.bar_img} size={18} r={4} alt="" />{next.bar_name} ×{next.bar_qty}</span>}
                 </div>
               )}
             </div>
