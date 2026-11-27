@@ -1,7 +1,7 @@
 // 12 / 12b / 13 / 14 · บอร์ดภารกิจ — Help Wanted (ใครสั่ง + ของที่ต้องส่ง) และ Special Order (เลือกจากรายการ)
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
-import { Back, Empty, n, NA, Pic, Primary, Seg, Sheet, Stepper, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, Primary, Seg, SEASON_TH, Sheet, Stepper, Sve } from './kit'
 import { loadNpcs } from './pickgift'
 
 type Item = { id: string; name_en: string; name_th: string | null; image_id: string | null; category: string | null; pack: string }
@@ -29,7 +29,7 @@ const CATS: { label: string; cats: string[] | null }[] = [
 // รูปจากเกมแทนแต่ละหมวด (ชั่วคราว รอ Blue เลือก)
 const CAT_IMG = ['img_mixed_seeds', 'img_pumpkin', 'img_catfish', 'img_leek', 'img_amethyst', 'img_pumpkin_pie']
 
-export const boardDraft = { kind: 'hw' as 'hw' | 'so', npc: '', item: '', qty: 1, so: '' }
+export const boardDraft = { kind: 'hw' as 'hw' | 'so', npc: '', item: '', qty: 1, so: '', choice: 0 }
 
 function Search({ value, onInput, ph }: { value: string; onInput: (v: string) => void; ph: string }) {
   return (
@@ -103,6 +103,7 @@ export function Board() {
   const [item, setItem] = useState(boardDraft.item)
   const [qty, setQty] = useState(boardDraft.qty)
   const [so, setSo] = useState(boardDraft.so)
+  const [choice, setChoice] = useState(boardDraft.choice)
   const [sheet, setSheet] = useState<'npc' | 'item' | null>(null)
   const [npcs, setNpcs] = useState<Awaited<ReturnType<typeof loadNpcs>>>([])
   const [items, setItems] = useState<Item[]>([])
@@ -111,7 +112,7 @@ export function Board() {
   useEffect(() => { loadNpcs().then(setNpcs, () => {}); loadItems().then(setItems, () => {}); loadSpecialOrders().then(setSos, () => setSos({ orders: [], targets: [] })) }, [])
   const who = npcs.find((x) => x.id === npc), what = items.find((x) => x.id === item)
   const ok = kind === 'hw' ? !!(npc && item) : !!so
-  const next = () => { Object.assign(boardDraft, { kind, npc, item, qty, so }); location.hash = '#/0/add/board/review' }
+  const next = () => { Object.assign(boardDraft, { kind, npc, item, qty, so, choice }); location.hash = '#/0/add/board/review' }
   const box = (on: boolean) => ({ minHeight: 132, borderRadius: 16, background: '#FFF', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, border: on ? '1.5px solid var(--ink)' : '1.5px dashed var(--slot)' })
   const plus = <span style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
   const orders = (sos?.orders ?? []).filter((o) => `${o.name_en} ${o.npc_name ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
@@ -145,7 +146,8 @@ export function Board() {
             {orders.map((o) => {
               const on = o.id === so
               return (
-                <button aria-pressed={on} onClick={() => setSo(on ? '' : o.id)} style={{ minHeight: 76, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: '#FFF', border: 0, borderBottom: '1px solid var(--line)', padding: on ? '8px 0 8px 10px' : '8px 0', boxShadow: on ? 'inset 3px 0 0 var(--accent)' : 'none' }}>
+                <>
+                <button aria-pressed={on} onClick={() => { setSo(on ? '' : o.id); setChoice(0) }} style={{ minHeight: 76, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: '#FFF', border: 0, borderBottom: '1px solid var(--line)', padding: on ? '8px 0 8px 10px' : '8px 0', boxShadow: on ? 'inset 3px 0 0 var(--accent)' : 'none' }}>
                   <Pic id={o.image_id} size={44} r={10} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span style={{ fontSize: 15, fontWeight: 700 }}>{o.name_en}</span>
@@ -157,6 +159,29 @@ export function Board() {
                   </span>
                   {on && <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}
                 </button>
+                {on && selT.some((t) => t.one_of) && (() => {
+                  const opts = selT.filter((t) => t.one_of)
+                  const seasons = [...new Set(opts.map((t) => t.season ?? ''))]
+                  return (
+                    <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: 12, margin: '8px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>เลือก 1 อย่างที่จะส่ง</span>
+                      {seasons.map((se) => (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {se && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--mute)' }}>{SEASON_TH[se]}</span>}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                            {opts.filter((t) => (t.season ?? '') === se).map((t) => {
+                              const c = t.seq === choice
+                              return <button aria-pressed={c} onClick={() => setChoice(c ? 0 : t.seq)} style={{ minHeight: 36, padding: '0 10px 0 4px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, background: '#FFF', border: c ? '1.5px solid var(--accent)' : '1px solid var(--line2)' }}>
+                                {t.image_id ? <Pic id={t.image_id} size={26} r={6} frame={false} /> : <span style={{ width: 4 }} />}{t.label_en} ×{t.qty == null ? '?' : n(t.qty)}
+                              </button>
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })()}
+                </>
               )
             })}
           </div>
@@ -165,9 +190,9 @@ export function Board() {
       <div style={{ position: 'sticky', bottom: 0, background: '#FFF', padding: '12px 16px 16px', borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {kind === 'so' && selSo && (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--soft)' }}>
-            <span>{selSo.name_en} · {selT.some((t) => t.one_of) ? 'เลือก 1 อย่าง:' : 'ต้องส่ง:'}</span>
-            {selT.slice(0, 6).map((t) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title={t.label_en}>{t.image_id ? <Pic id={t.image_id} size={18} r={4} alt={t.label_en} /> : <b style={{ color: 'var(--ink)' }}>{t.label_en}</b>}×{t.qty == null ? '?' : n(t.qty)}</span>)}
-            {selT.length > 6 && <span>+{selT.length - 6}</span>}
+            <span>{selSo.name_en} · {selT.some((t) => t.one_of) ? (choice ? 'จะส่ง:' : 'ยังไม่ได้เลือกของ') : 'ต้องส่ง:'}</span>
+            {selT.filter((t) => !t.one_of || t.seq === choice).slice(0, 6).map((t) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title={t.label_en}>{t.image_id ? <Pic id={t.image_id} size={18} r={4} alt={t.label_en} /> : <b style={{ color: 'var(--ink)' }}>{t.label_en}</b>}×{t.qty == null ? '?' : n(t.qty)}</span>)}
+            {selT.filter((t) => !t.one_of || t.seq === choice).length > 6 && <span>…</span>}
           </div>
         )}
         <Primary onClick={ok ? next : undefined} style={{ opacity: ok ? 1 : 0.4 }}>ถัดไป: ตรวจรายการงาน</Primary>
@@ -190,6 +215,6 @@ export async function boardTasks() {
   if (!o) return []
   const ts = targets.filter((t) => t.order_id === o.id)
   const out = [{ key: 'so', title: `Special Order: ${o.name_en}`, img: o.image_id, sub: `${o.npc_name ?? ''}${o.days != null ? ` · ภายใน ${o.days} วัน` : ''}`, main: true, template: 'board' }]
-  if (!ts.some((t) => t.one_of)) for (const t of ts) out.push({ key: `t:${t.seq}`, title: `เก็บ ${t.label_en}${t.qty ? ` × ${n(t.qty)}` : ''}`, img: t.image_id, sub: '', main: false, template: 'board' })
+  for (const t of ts.filter((x) => !x.one_of || x.seq === boardDraft.choice)) out.push({ key: `t:${t.seq}`, title: `เก็บ ${t.label_en}${t.qty ? ` × ${n(t.qty)}` : ''}`, img: t.image_id, sub: '', main: false, template: 'board' })
   return out
 }
