@@ -28,17 +28,15 @@ export function WikiFish2() {
   const list = inSeason.filter((f) => (!spot || fishSpots(f).includes(spot)) && `${f.name_en} ${f.name_th ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
   const off = [...SPOTS.filter((x) => x.x == null && counts[x.key]), ...(counts.other ? [{ key: 'other', th: 'SVE / อื่น ๆ' }] : [])]
   const spotTh = spot ? (SPOTS.find((x) => x.key === spot)?.th ?? 'สถานที่ SVE / อื่น ๆ') : 'ทุกที่'
-  const H = 230, W = Math.round(H * 400 / 244)
-  const scroller = (el: HTMLDivElement | null) => { if (el && !el.dataset.init) { el.dataset.init = '1'; requestAnimationFrame(() => { el.scrollLeft = (W - el.clientWidth) / 2 }) } }
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Back title="ปลา" right={<button aria-label="ค้นหาปลา" onClick={() => setFind(!find)} style={{ width: 44, height: 44, border: 0, borderRadius: 12, background: find ? 'var(--ink)' : 'var(--fill)', color: find ? '#FFF' : 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>} />
         {find && <input autoFocus value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="ค้นหาปลา" aria-label="ค้นหาปลา" style={{ height: 44, borderRadius: 12, background: 'var(--fill)', border: 0, padding: '0 12px', outline: 'none', fontSize: 15 }} />}
-        <div style={{ position: 'relative', height: H, borderRadius: 16, overflow: 'hidden', border: '1px solid var(--line2)', background: '#EEF1EC' }}>
-          <div ref={scroller} style={{ position: 'absolute', inset: 0, overflowX: 'auto', overflowY: 'hidden' }}>
-            <div style={{ position: 'relative', width: W, height: H }}>
-              <img src={`${import.meta.env.BASE_URL}img/${MAP_FILE}`} alt="แผนที่ Stardew Valley" width={W} height={H} style={{ display: 'block', imageRendering: 'pixelated' }} />
+        <div style={{ position: 'relative', aspectRatio: '400 / 244', borderRadius: 16, overflow: 'hidden', border: '1px solid var(--line2)', background: '#EEF1EC' }}>
+          <div style={{ position: 'absolute', inset: 0 }}>
+            <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+              <img src={`${import.meta.env.BASE_URL}img/${MAP_FILE}`} alt="แผนที่ Stardew Valley" style={{ display: 'block', width: '100%', height: '100%', imageRendering: 'pixelated' }} />
               {SPOTS.filter((x) => x.x != null).map((x) => {
                 const on = spot === x.key
                 return (
