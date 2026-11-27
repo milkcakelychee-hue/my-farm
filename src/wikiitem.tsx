@@ -1,0 +1,129 @@
+// 17 · รายละเอียดไอเท็ม (รีดีไซน์) — ตอนนี้ใช้กับพืชผล หมวดอื่นยังใช้หน้าเดิม
+import { useEffect, useState } from 'preact/hooks'
+import { query } from './data/gamedb'
+import { useSave } from './data/useSave'
+import { applyFormula } from './data/farmdata'
+import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
+import { Back, Empty, n, NA, Pic, SEASON_TH, Sve } from './kit'
+import { WikiItem } from './wiki'
+
+type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
+type Crop = { growth_days: number; regrow_days: number | null; seasons: string | null }
+type Use = { title: string; rows: { href: string; name: string; th?: string | null; img: string | null; note: string }[] }
+
+async function loadUses(it: Base): Promise<Use[]> {
+  const [proc, recipes, bundles, gifts] = await Promise.all([
+    query<{ machine_id: string; mname: string; mimg: string | null; out_name: string; out_id: string; price_formula: string | null }>(
+      `SELECT r.machine_id, m.name_en AS mname, mi.image_id AS mimg, o.name_en AS out_name, o.id AS out_id, r.price_formula FROM processing_rule r
+       JOIN machine m ON m.id = r.machine_id LEFT JOIN item mi ON mi.id = r.machine_id JOIN item o ON o.id = r.output_item_id
+       WHERE r.input_item_id = ? OR (r.input_item_id IS NULL AND r.input_category = ?)`, [it.id, it.category ?? '']),
+    query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; qty: number }>(
+      `SELECT o.id, o.name_en, o.name_th, o.image_id, ri.qty FROM recipe_ingredient ri JOIN recipe r ON r.id = ri.recipe_id JOIN item o ON o.id = r.output_item_id WHERE ri.item_id = ? ORDER BY o.name_en`, [it.id]),
+    query<{ name_en: string; qty: number; min_quality: string }>(`SELECT b.name_en, bi.qty, bi.min_quality FROM bundle_item bi JOIN bundle b ON b.id = bi.bundle_id WHERE bi.item_id = ?`, [it.id]),
+    query<{ id: string; name_en: string; image_id: string | null }>(`SELECT p.id, p.name_en, p.image_id FROM gift_taste g JOIN npc p ON p.id = g.npc_id WHERE g.item_id = ? AND g.taste = 'love' AND p.name_en NOT LIKE 'Wiki Style%' ORDER BY p.name_en`, [it.id]),
+  ])
+  const seen = new Set<string>()
+  return [
+    { title: 'แปรรูปด้วยเครื่องจักร', rows: proc.filter((p) => !seen.has(p.machine_id) && seen.add(p.machine_id)).map((p) => { const v = applyFormula(p.price_formula, it.sell_price); return { href: `#/1/item/${p.out_id}`, name: p.mname, img: p.mimg, note: `→ ${p.out_name}${v != null ? ` · ${n(v)}g` : ''}` } }) },
+    { title: 'สูตรอาหาร / คราฟต์', rows: recipes.map((r) => ({ href: `#/1/item/${r.id}`, name: r.name_en, th: r.name_th, img: r.image_id, note: `× ${r.qty}` })) },
+    { title: 'Bundle', rows: bundles.map((b) => ({ href: '#/0/add/bundle', name: b.name_en, img: null, note: `× ${b.qty}${b.min_quality !== 'normal' ? ` · ${b.min_quality}` : ''}` })) },
+    { title: 'ของขวัญที่ชอบมาก', rows: gifts.map((g) => ({ href: `#/1/npc/${g.id}`, name: g.name_en, img: g.image_id, note: '' })) },
+  ].filter((u) => u.rows.length)
+}
+
+export function WikiItem2({ id }: { id: string }) {
+  const s = useSave()
+  const cd = useCalcData()
+  const [it, setIt] = useState<Base | null | undefined>(undefined)
+  const [crop, setCrop] = useState<Crop | null>(null)
+  const [uses, setUses] = useState<Use[] | null>(null)
+  useEffect(() => {
+    query<Base>(`SELECT id, name_en, name_th, image_id, content_pack AS pack, category, sell_price FROM item WHERE id = ?`, [id]).then(([b]) => {
+      setIt(b ?? null)
+      if (b) loadUses(b).then(setUses, () => setUses([]))
+    })
+    query<Crop>(`SELECT growth_days, regrow_days, (SELECT group_concat(season, ',') FROM crop_season WHERE crop_id = c.item_id) AS seasons FROM crop c WHERE item_id = ?`, [id]).then(([c]) => setCrop(c ?? null))
+  }, [id])
+  if (it === undefined) return null
+  if (it === null || !crop) return <WikiItem id={id} />           // หมวดอื่นยังใช้หน้าเดิม
+
+  // แนะนำปลูก: อันดับในกลุ่มเดียวกัน (ไม้ดอก/โตครั้งเดียว/เก็บซ้ำ) ตามช่องปลูกในฟาร์มหลัก
+  let rec: { rank: number; value: number; tiles: number } | null = null
+  let speed = 0
+  if (s && cd && !(cd instanceof Error)) {
+    speed = bonus(cd, s).speed
+    const tiles: Record<Group, number> = { flower: 0, once: 0, regrow: 0 }
+    for (const p of s.plots.filter((p) => p.location === 'farm')) { tiles.flower += p.split.flower; tiles.once += p.split.once; tiles.regrow += p.split.regrow }
+    const c = cd.crops.find((x) => x.id === id)
+    if (c) {
+      const grp = groupOf(c)
+      const plan = freshPlan(cd, s, tiles, s.calc?.fertilizer ?? null).filter((r) => r.group === grp)
+      const i = plan.findIndex((r) => r.crop.id === id)
+      if (i >= 0) rec = { rank: i + 1, value: bestValue(plan[i]), tiles: tiles[grp] }
+    }
+  }
+  const seasons = (crop.seasons ?? '').split(',').filter(Boolean)
+  const inSeason = !!s && seasons.includes(s.date.season)
+  const lastPlant = 28 - growDays(crop.growth_days, speed)
+  const left = s ? lastPlant - s.date.day : null
+  const box = (label: string, v: preact.ComponentChildren) => (
+    <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>{label}</span>{v}
+    </div>
+  )
+  return (
+    <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Back title="" />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: -8 }}>
+        <Pic id={it.image_id} size={64} r={14} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.02em', display: 'flex', alignItems: 'center', gap: 8 }}>{it.name_en}{it.pack === 'sve' && <Sve />}</h1>
+          <span style={{ fontSize: 14, color: 'var(--mute)' }}>{it.name_th || 'ชื่อไทย'} · พืชผล</span>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+        {box('โต', <span style={{ fontSize: 20, fontWeight: 700 }}>{crop.growth_days} <span style={{ fontSize: 13, fontWeight: 600 }}>วัน</span></span>)}
+        {box('ฤดู', <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{seasons.length ? seasons.map((x) => SEASON_TH[x]).join(' · ') : NA}</span>)}
+        {box('ขาย', <span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span>)}
+      </div>
+      {crop.regrow_days && <span style={{ fontSize: 13, color: 'var(--soft)', marginTop: -8 }}>เก็บซ้ำได้ทุก {crop.regrow_days} วัน</span>}
+      {inSeason && (rec ? (
+        <a href="#/3/fresh" style={{ borderRadius: 16, padding: 14, display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: '#FFF', background: 'var(--good)' }}>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>แนะนำปลูก ฤดูนี้</span>
+            <span style={{ fontSize: 17, fontWeight: 700 }}>อันดับ {rec.rank}{rec.tiles ? ` · ${rec.value >= 0 ? '+' : ''}${n(rec.value)}g ทั้งแปลง` : ''}</span>
+            {!rec.tiles && <span style={{ fontSize: 12, opacity: 0.85 }}>ตั้งช่องปลูกใน My Farm ก่อน จะเห็นกำไรทั้งแปลง</span>}
+          </span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </a>
+      ) : null)}
+      {inSeason && left != null && (
+        <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 12, color: 'var(--soft)' }}>ปลูกทันถึง</span>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>{lastPlant >= 1 ? `วันที่ ${lastPlant} ${SEASON_TH[s!.date.season]}` : 'ปลูกไม่ทันในฤดูเดียว'}</span>
+          </span>
+          {lastPlant >= 1 && <span style={{ height: 32, padding: '0 10px', borderRadius: 9, background: left >= 0 ? 'var(--accent-soft)' : 'var(--fill)', color: left >= 0 ? 'var(--accent-ink)' : 'var(--soft)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', flexShrink: 0 }}>{left > 0 ? `เหลือ ${left} วัน` : left === 0 ? 'วันนี้วันสุดท้าย' : 'เลยแล้ว'}</span>}
+        </div>
+      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700 }}>ใช้ทำอะไร</h2>
+        {uses == null ? <Empty>กำลังโหลด…</Empty> : uses.length === 0 ? <Empty>{NA}</Empty> : uses.map((u) => (
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)', letterSpacing: '.06em', padding: '6px 0 2px' }}>{u.title}</span>
+            {u.rows.map((r) => (
+              <a href={r.href} style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+                {r.img !== null || u.title !== 'Bundle' ? <Pic id={r.img} size={32} r={7} /> : null}
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>{r.name}</span>
+                  {r.th !== undefined && <span style={{ fontSize: 12, color: 'var(--mute)' }}>{r.th || 'ชื่อไทย'}</span>}
+                </span>
+                <span style={{ fontSize: 12, color: 'var(--soft)', textAlign: 'right' }}>{r.note}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
