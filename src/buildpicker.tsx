@@ -1,7 +1,7 @@
 // 06 · เลือกอาคาร (เทมเพลต "สร้างอาคาร") — Robin / Wizard / อย่างอื่น
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
-import { Back, Empty, Label, n, NA, Name, Pic, Primary, Seg, Stepper } from './kit'
+import { Back, Empty, Label, n, NA, Pic, Primary, Seg, Stepper, Sve } from './kit'
 
 export type Bld = { id: string; builder: string; name_en: string; name_th: string | null; cost_gold: number | null; build_days: number | null; image_id: string | null; pack: string; mats: { item_id: string; name_en: string; image_id: string | null; qty: number }[] }
 let cache: Promise<Bld[]> | null = null
@@ -40,18 +40,20 @@ export function BuildPicker() {
         ) : all == null ? <Empty>กำลังโหลด…</Empty> : list.length === 0 ? <Empty>{NA}</Empty> : list.map((b) => {
           const q = qty[b.id] ?? 0
           return (
-            <div style={{ padding: '12px 0', borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Pic id={b.image_id} size={48} r={10} />
-                <Name en={b.name_en} th={b.name_th} sve={b.pack === 'sve'} />
-                <div style={{ borderRadius: 10, outline: q > 0 ? '1.5px solid var(--ink)' : 'none' }}>
-                  <Stepper label={`จำนวน ${b.name_en}`} value={q} onChange={(v) => setQty({ ...qty, [b.id]: v })} />
+            <div style={{ padding: '12px 0', borderBottom: '1px solid var(--line)', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <Pic id={b.image_id} size={48} r={10} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{b.name_en}{b.pack === 'sve' && <Sve />}</span>
+                  <div style={{ borderRadius: 10, outline: q > 0 ? '1.5px solid var(--ink)' : 'none' }}>
+                    <Stepper label={`จำนวน ${b.name_en}`} value={q} onChange={(v) => setQty({ ...qty, [b.id]: v })} />
+                  </div>
                 </div>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingLeft: 60 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <span style={{ ...chip, padding: '0 8px' }}>{b.cost_gold == null ? NA : `${n(b.cost_gold)}g`}</span>
                 {b.mats.map((m) => <span style={chip} title={m.name_en}><Pic id={m.image_id} size={20} r={5} alt={m.name_en} />× {n(m.qty)}</span>)}
                 <span style={{ ...chip, padding: '0 8px', color: 'var(--soft)' }}>{b.build_days == null ? NA : `${b.build_days} วัน`}</span>
+              </div>
               </div>
             </div>
           )
