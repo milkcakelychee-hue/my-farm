@@ -17,6 +17,7 @@ import { ReviewTasks } from './review'
 import { PickDonate } from './pickdonate'
 import { PickTools } from './picktools'
 import { PickGift } from './pickgift'
+import { Board } from './board'
 
 class Catch extends Component<{ children: ComponentChildren }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -209,6 +210,8 @@ export function App() {
   }
   else if (route.tab === 0 && sub === 'add') body = <Catch key="add"><Today /><AddTodo /></Catch>
   else if (route.tab === 0 && sub === 'add/build/review') body = <Catch key="review"><ReviewTasks /></Catch>
+  else if (route.tab === 0 && sub === 'add/board/review') body = <Catch key="boreview"><ReviewTasks kind="board" /></Catch>
+  else if (route.tab === 0 && sub === 'add/board') body = <Catch key="board"><Board /></Catch>
   else if (route.tab === 0 && sub === 'add/gift/review') body = <Catch key="greview"><ReviewTasks kind="gift" /></Catch>
   else if (route.tab === 0 && sub === 'add/gift') body = <Catch key="gift"><PickGift /></Catch>
   else if (route.tab === 0 && sub === 'add/tools/review') body = <Catch key="treview"><ReviewTasks kind="tools" /></Catch>
