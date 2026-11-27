@@ -6,14 +6,14 @@ import { updateSave, useSave } from './data/useSave'
 import { dayIndex, fromIndex, harvests, useFarmData } from './data/farmdata'
 import { Label, NA, Pic, SEASON_TH, Sheet, Sve, n, H2, Empty } from './kit'
 
-type Ev = { id: string; season: string; day_start: number; day_end: number | null; kind: string; name_en: string; npc_id: string | null; npc_th: string | null; image_id: string | null; pack: string | null }
+export type Ev = { id: string; season: string; day_start: number; day_end: number | null; kind: string; name_en: string; npc_id: string | null; npc_th: string | null; image_id: string | null; pack: string | null }
 let evCache: Promise<Ev[]> | null = null
-const loadEvents = () => (evCache ??= query<Ev>(`SELECT e.id, e.season, e.day_start, e.day_end, e.kind, e.name_en, e.npc_id, p.name_th AS npc_th, p.image_id, p.content_pack AS pack
+export const loadEvents = () => (evCache ??= query<Ev>(`SELECT e.id, e.season, e.day_start, e.day_end, e.kind, e.name_en, e.npc_id, p.name_th AS npc_th, p.image_id, p.content_pack AS pack
   FROM calendar_event e LEFT JOIN npc p ON p.id = e.npc_id WHERE e.kind IN ('birthday','festival') ORDER BY e.season, e.day_start`))
 
 const WEEK = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
 const sameDay = (a?: GameDate, b?: GameDate) => !!a && !!b && a.season === b.season && a.day === b.day && a.year === b.year
-const onDay = (e: Ev, d: GameDate) => e.season === d.season && d.day >= e.day_start && d.day <= (e.day_end ?? e.day_start)
+export const onDay = (e: Ev, d: GameDate) => e.season === d.season && d.day >= e.day_start && d.day <= (e.day_end ?? e.day_start)
 const DONE_KEY = (s: SaveData, i: number) => `gh-done:${s.id}:${i}`
 
 export function Today() {

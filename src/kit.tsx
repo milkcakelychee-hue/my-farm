@@ -13,7 +13,12 @@ export function Pic({ id, size = 40, r = 9, alt = '' }: { id?: string | null; si
   const f = icon(id)
   const box: S = { width: size, height: size, borderRadius: r, flexShrink: 0, boxSizing: 'border-box' }
   if (!f) return <span aria-hidden="true" style={{ ...box, border: '1.5px dashed var(--slot)', display: 'inline-block' }} />
-  return <img src={`${BASE}img/${f}`} alt={alt} width={size} height={size} style={{ ...box, objectFit: 'contain', imageRendering: 'pixelated' }} />
+  const inner = Math.round(size * 0.78)
+  return (
+    <span style={{ ...box, border: '1px solid var(--line2)', background: '#FFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <img src={`${BASE}img/${f}`} alt={alt} width={inner} height={inner} style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />
+    </span>
+  )
 }
 
 export const Sve = ({ small }: { small?: boolean }) => (
