@@ -5,10 +5,11 @@ import { useSave } from './data/useSave'
 import { applyFormula } from './data/farmdata'
 import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
 import { Back, Empty, n, NA, Pic, SEASON_TH, Sve } from './kit'
-import { WikiItem } from './wiki'
+import { WikiItem, arr, hhmm, weatherTh, SPOTS } from './wiki'
 
 type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
 type Crop = { growth_days: number; regrow_days: number | null; seasons: string | null }
+type Fish = { locations: string | null; seasons: string | null; weather: string | null; time_start: number | null; time_end: number | null; difficulty: number | null }
 type Use = { title: string; rows: { href: string; name: string; th?: string | null; img: string | null; note: string }[] }
 
 async function loadUses(it: Base): Promise<Use[]> {
@@ -35,16 +36,19 @@ export function WikiItem2({ id }: { id: string }) {
   const s = useSave()
   const cd = useCalcData()
   const [it, setIt] = useState<Base | null | undefined>(undefined)
-  const [crop, setCrop] = useState<Crop | null>(null)
+  const [crop, setCrop] = useState<Crop | null | undefined>(undefined)
+  const [fish, setFish] = useState<Fish | null | undefined>(undefined)
   const [uses, setUses] = useState<Use[] | null>(null)
   useEffect(() => {
     query<Base>(`SELECT id, name_en, name_th, image_id, content_pack AS pack, category, sell_price FROM item WHERE id = ?`, [id]).then(([b]) => {
       setIt(b ?? null)
       if (b) loadUses(b).then(setUses, () => setUses([]))
     })
+    query<Fish>(`SELECT locations, seasons, weather, time_start, time_end, difficulty FROM fish WHERE item_id = ?`, [id]).then(([f]) => setFish(f ?? null))
     query<Crop>(`SELECT growth_days, regrow_days, (SELECT group_concat(season, ',') FROM crop_season WHERE crop_id = c.item_id) AS seasons FROM crop c WHERE item_id = ?`, [id]).then(([c]) => setCrop(c ?? null))
   }, [id])
-  if (it === undefined) return null
+  if (it === undefined || crop === undefined || fish === undefined) return null
+  if (it && fish) return <FishView it={it} f={fish} uses={uses} />
   if (it === null || !crop) return <WikiItem id={id} />           // หมวดอื่นยังใช้หน้าเดิม
 
   // แนะนำปลูก: อันดับในกลุ่มเดียวกัน (ไม้ดอก/โตครั้งเดียว/เก็บซ้ำ) ตามช่องปลูกในฟาร์มหลัก
@@ -124,6 +128,87 @@ export function WikiItem2({ id }: { id: string }) {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+const Head = ({ it, cat }: { it: Base; cat: string }) => (
+  <>
+    <Back title="" />
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: -8 }}>
+      <Pic id={it.image_id} size={64} r={14} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.02em', display: 'flex', alignItems: 'center', gap: 8 }}>{it.name_en}{it.pack === 'sve' && <Sve />}</h1>
+        <span style={{ fontSize: 14, color: 'var(--mute)' }}>{it.name_th || 'ชื่อไทย'} · {cat}</span>
+      </div>
+    </div>
+  </>
+)
+const Box = ({ label, children }: { label: string; children: preact.ComponentChildren }) => (
+  <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>{label}</span>{children}
+  </div>
+)
+export function Uses({ uses }: { uses: Use[] | null }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 style={{ fontSize: 17, fontWeight: 700 }}>ใช้ทำอะไร</h2>
+      {uses == null ? <Empty>กำลังโหลด…</Empty> : uses.length === 0 ? <Empty>{NA}</Empty> : uses.map((u) => (
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)', letterSpacing: '.06em', padding: '6px 0 2px' }}>{u.title}</span>
+          {u.rows.map((r) => (
+            <a href={r.href} style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+              {r.img !== null || u.title !== 'Bundle' ? <Pic id={r.img} size={32} r={7} /> : null}
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{r.name}</span>
+                {r.th !== undefined && <span style={{ fontSize: 12, color: 'var(--mute)' }}>{r.th || 'ชื่อไทย'}</span>}
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--soft)', textAlign: 'right' }}>{r.note}</span>
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* ---------- 19 · รายละเอียดปลา ---------- */
+function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
+  const seasons = arr(f.seasons)
+  const all = seasons.some((x) => /all/i.test(x))
+  const locs = arr(f.locations)
+  const w = weatherTh(f.weather)
+  const row = (k: string, v: string) => (
+    <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid var(--line)' }}>
+      <span style={{ fontSize: 13, color: 'var(--soft)', flexShrink: 0 }}>{k}</span><span style={{ fontSize: 14, fontWeight: 700, textAlign: 'right' }}>{v}</span>
+    </div>
+  )
+  return (
+    <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Head it={it} cat="ปลา" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+        <Box label="ความยาก"><span style={{ fontSize: 20, fontWeight: 700 }}>{f.difficulty ?? NA}</span></Box>
+        <Box label="ฤดู"><span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{all ? 'ทุกฤดู' : seasons.length ? seasons.map((x) => SEASON_TH[x] ?? x).join(' · ') : NA}</span></Box>
+        <Box label="ขาย"><span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span></Box>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>หาได้ที่ไหน</h2>
+        {row('เวลา', f.time_start == null ? 'ทั้งวัน' : `${hhmm(f.time_start)}–${hhmm(f.time_end)}`)}
+        {row('อากาศ', w ?? NA)}
+        {locs.length === 0 ? <Empty>{NA}</Empty> : locs.map((l) => {
+          const sp = SPOTS.find((x) => x.match.test(l))
+          return (
+            <a href="#/1/fish" style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{sp?.th ?? l}</span>
+                {sp && sp.th !== l && <span style={{ fontSize: 12, color: 'var(--mute)' }}>{l}</span>}
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)' }}>ดูบนแผนที่</span>
+            </a>
+          )
+        })}
+      </div>
+      <Uses uses={uses} />
     </div>
   )
 }
