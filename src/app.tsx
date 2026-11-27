@@ -13,6 +13,7 @@ import { BottomNav, TAB_LABELS, Back, Empty, Page as Page2 } from './kit'
 import { Today } from './today'
 import { AddTodo } from './addtodo'
 import { BuildPicker } from './buildpicker'
+import { ReviewTasks } from './review'
 
 class Catch extends Component<{ children: ComponentChildren }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -204,6 +205,7 @@ export function App() {
     body = <Catch key={sub}>{sub === 'fresh' ? <AdvisorFresh /> : sub === 'process' ? <AdvisorProcess /> : sub === 'seeds' ? <SeedPlan /> : sub === 'animals' ? <AnimalAdvisor /> : <Calculate />}</Catch>
   }
   else if (route.tab === 0 && sub === 'add') body = <Catch key="add"><Today /><AddTodo /></Catch>
+  else if (route.tab === 0 && sub === 'add/build/review') body = <Catch key="review"><ReviewTasks /></Catch>
   else if (route.tab === 0 && sub === 'add/build') body = <Catch key="build"><BuildPicker /></Catch>
   else if (route.tab === 0 && sub.startsWith('add/')) body = <Page2><Back title="เลือกรายละเอียด" /><Empty>หน้านี้จะทำเป็นหน้าถัดไป</Empty></Page2>
   else if (route.tab === 0 && !sub) body = <Catch key="today"><Today /></Catch>

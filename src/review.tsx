@@ -1,0 +1,81 @@
+// 07 · ตรวจรายการงาน (ใช้ร่วมทุกเทมเพลต) — ติ๊กออกได้ เลือกวัน แล้วสร้างงาน
+import { useEffect, useState } from 'preact/hooks'
+import type { GameDate } from './data/save'
+import { updateSave, useSave } from './data/useSave'
+import { buildDraft, loadBuildings } from './buildpicker'
+import { WhenPicker } from './addtodo'
+import { Back, Empty, Label, n, Pic, Primary } from './kit'
+
+export type DraftTask = { key: string; title: string; img?: string | null; sub?: string; main?: boolean; template: string }
+
+/** แตกงานจากอาคารที่เลือก: งานสร้าง 1 งานต่ออาคาร + เก็บวัตถุดิบ (รวมยอด) + เตรียมเงิน */
+async function buildTasks(): Promise<DraftTask[]> {
+  const all = await loadBuildings()
+  const out: DraftTask[] = []
+  const mats = new Map<string, { name: string; img: string | null; qty: number }>()
+  let gold = 0
+  for (const b of all) {
+    const q = buildDraft.qty[b.id] ?? 0
+    if (!q) continue
+    out.push({ key: `b:${b.id}`, title: `สร้าง ${b.name_en}${q > 1 ? ` × ${q}` : ''}`, img: b.image_id, sub: `ไปหา ${b.builder}${b.build_days != null ? ` · ${b.build_days === 0 ? 'ทันที' : `ใช้เวลา ${b.build_days} วัน`}` : ''}`, main: true, template: 'build' })
+    gold += (b.cost_gold ?? 0) * q
+    for (const m of b.mats) {
+      const cur = mats.get(m.item_id) ?? { name: m.name_en, img: m.image_id, qty: 0 }
+      cur.qty += m.qty * q
+      mats.set(m.item_id, cur)
+    }
+  }
+  if (buildDraft.other) out.push({ key: 'other', title: `สร้าง ${buildDraft.other}`, main: true, template: 'build' })
+  for (const [id, m] of mats) out.push({ key: `m:${id}`, title: `เก็บ ${m.name} × ${n(m.qty)}`, img: m.img, template: 'build' })
+  if (gold) out.push({ key: 'gold', title: `เตรียมเงิน ${n(gold)}g`, template: 'build' })
+  return out
+}
+
+export function ReviewTasks() {
+  const s = useSave()
+  const [tasks, setTasks] = useState<DraftTask[] | null>(null)
+  const [off, setOff] = useState<Set<string>>(new Set())
+  const [due, setDue] = useState<GameDate | null | undefined>(undefined)
+  useEffect(() => { buildTasks().then(setTasks, () => setTasks([])) }, [])
+  if (!s) return null
+  const when = due === undefined ? s.date : due
+  const on = (tasks ?? []).filter((t) => !off.has(t.key))
+  const toggle = (k: string) => { const x = new Set(off); x.has(k) ? x.delete(k) : x.add(k); setOff(x) }
+  const create = () => {
+    if (!on.length) return
+    const now = new Date().toISOString()
+    updateSave((x) => ({ ...x, todos: [...x.todos, ...on.map((t) => ({ id: crypto.randomUUID(), title: t.title, status: 'open' as const, due: when ?? undefined, template: t.template, createdAt: now }))] }))
+    buildDraft.qty = {}; buildDraft.other = ''
+    location.hash = '#/0'
+  }
+  const row = (t: DraftTask) => (
+    <label style={{ minHeight: t.main ? 64 : 56, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', opacity: off.has(t.key) ? 0.45 : 1 }}>
+      <input type="checkbox" checked={!off.has(t.key)} onChange={() => toggle(t.key)} style={{ width: 22, height: 22, accentColor: 'var(--ink)', margin: 0, flexShrink: 0 }} />
+      {t.img !== undefined && <Pic id={t.img} size={t.main ? 40 : 32} r={t.main ? 9 : 7} />}
+      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <span style={{ fontSize: 15, fontWeight: t.main ? 700 : 600 }}>{t.title}</span>
+        {t.sub && <span style={{ fontSize: 12, color: 'var(--mute)' }}>{t.sub}</span>}
+      </span>
+    </label>
+  )
+  const main = (tasks ?? []).filter((t) => t.main), rest = (tasks ?? []).filter((t) => !t.main)
+  return (
+    <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Back title="ตรวจรายการงาน" />
+        <span style={{ fontSize: 13, color: 'var(--soft)', paddingLeft: 52 }}>แตะเพื่อเอางานที่ไม่ต้องการออก</span>
+      </div>
+      <div style={{ flex: 1, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {tasks == null ? <Empty>กำลังโหลด…</Empty> : tasks.length === 0 ? <Empty>ยังไม่ได้เลือกอะไร · ย้อนกลับไปเลือกก่อน</Empty> : <>
+          <div style={{ display: 'flex', flexDirection: 'column' }}><Label>งานหลัก</Label>{main.map(row)}</div>
+          {rest.length > 0 && <div style={{ display: 'flex', flexDirection: 'column' }}><Label>เก็บวัตถุดิบ · {rest.length} งาน</Label>{rest.map(row)}</div>}
+          <WhenPicker value={when} onChange={setDue} today={s.date} />
+        </>}
+      </div>
+      <div style={{ position: 'sticky', bottom: 0, background: '#FFF', padding: '12px 16px 16px', borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <span style={{ fontSize: 13, color: 'var(--soft)' }}>จะสร้าง {on.length} งาน</span>
+        <Primary onClick={create} style={{ opacity: on.length ? 1 : 0.4 }}>สร้างงาน</Primary>
+      </div>
+    </div>
+  )
+}
