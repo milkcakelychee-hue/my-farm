@@ -6,6 +6,7 @@ import { buildDraft, loadBuildings } from './buildpicker'
 import { bundleDraft, loadBundles } from './pickdonate'
 import { loadUpgrades, toolDraft, toolLevels } from './picktools'
 import type { SaveData } from './data/save'
+import { giftDraft, loadNpcs, lovedGifts } from './pickgift'
 import { WhenPicker } from './addtodo'
 import { Back, Empty, Label, n, Pic, Primary } from './kit'
 
@@ -62,12 +63,18 @@ async function toolTasks(_s: SaveData): Promise<DraftTask[]> {
   return out
 }
 
-export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 'tools' }) {
+async function giftTasks(): Promise<DraftTask[]> {
+  const [npcs, gifts] = await Promise.all([loadNpcs(), lovedGifts(giftDraft.npc)])
+  const who = npcs.find((x) => x.id === giftDraft.npc)?.name_en ?? giftDraft.npc
+  return giftDraft.items.map((id) => { const g = gifts.find((x) => x.item_id === id); return { key: `g:${id}`, title: `ให้ ${g?.name_en ?? id} กับ ${who}`, img: g?.image_id ?? null, sub: 'ของขวัญที่ชอบมาก', main: true, template: 'gift' } })
+}
+
+export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 'tools' | 'gift' }) {
   const s = useSave()
   const [tasks, setTasks] = useState<DraftTask[] | null>(null)
   const [off, setOff] = useState<Set<string>>(new Set())
   const [due, setDue] = useState<GameDate | null | undefined>(undefined)
-  useEffect(() => { if (s) (kind === 'bundle' ? bundleTasks() : kind === 'tools' ? toolTasks(s) : buildTasks()).then(setTasks, () => setTasks([])) }, [kind, !!s])
+  useEffect(() => { if (s) (kind === 'bundle' ? bundleTasks() : kind === 'tools' ? toolTasks(s) : kind === 'gift' ? giftTasks() : buildTasks()).then(setTasks, () => setTasks([])) }, [kind, !!s])
   if (!s) return null
   const when = due === undefined ? s.date : due
   const on = (tasks ?? []).filter((t) => !off.has(t.key))
@@ -76,7 +83,7 @@ export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 't
     if (!on.length) return
     const now = new Date().toISOString()
     updateSave((x) => ({ ...x, todos: [...x.todos, ...on.map((t) => ({ id: crypto.randomUUID(), title: t.title, status: 'open' as const, due: when ?? undefined, template: t.template, createdAt: now }))] }))
-    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []; toolDraft.picks = {}
+    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []; toolDraft.picks = {}; giftDraft.npc = ''; giftDraft.items = []
     location.hash = '#/0'
   }
   const row = (t: DraftTask) => (
@@ -98,7 +105,7 @@ export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 't
       </div>
       <div style={{ flex: 1, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         {tasks == null ? <Empty>กำลังโหลด…</Empty> : tasks.length === 0 ? <Empty>ยังไม่ได้เลือกอะไร · ย้อนกลับไปเลือกก่อน</Empty> : <>
-          <div style={{ display: 'flex', flexDirection: 'column' }}><Label>{kind === 'bundle' ? `ของที่จะส่ง · ${main.length} ชิ้น` : 'งานหลัก'}</Label>{main.map(row)}</div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}><Label>{kind === 'bundle' ? `ของที่จะส่ง · ${main.length} ชิ้น` : kind === 'gift' ? `ของขวัญ · ${main.length} ชิ้น` : 'งานหลัก'}</Label>{main.map(row)}</div>
           {rest.length > 0 && <div style={{ display: 'flex', flexDirection: 'column' }}><Label>เก็บวัตถุดิบ · {rest.length} งาน</Label>{rest.map(row)}</div>}
           <WhenPicker value={when} onChange={setDue} today={s.date} />
         </>}
