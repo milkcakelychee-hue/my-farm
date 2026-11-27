@@ -50,7 +50,7 @@ export function ReviewTasks() {
   }
   const row = (t: DraftTask) => (
     <label style={{ minHeight: t.main ? 64 : 56, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', opacity: off.has(t.key) ? 0.45 : 1 }}>
-      <input type="checkbox" checked={!off.has(t.key)} onChange={() => toggle(t.key)} style={{ width: 22, height: 22, accentColor: 'var(--ink)', margin: 0, flexShrink: 0 }} />
+      <input type="checkbox" checked={!off.has(t.key)} onChange={() => toggle(t.key)} style={{ width: 18, height: 18, accentColor: 'var(--ink)', margin: 0, flexShrink: 0 }} />
       {t.img !== undefined && <Pic id={t.img} size={t.main ? 40 : 32} r={t.main ? 9 : 7} />}
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: t.main ? 700 : 600 }}>{t.title}</span>
