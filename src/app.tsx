@@ -5,7 +5,7 @@ import {
   ItemRow, OfflineBanner, Page, PrimaryButton, SecondaryButton, SectionHead, Skeleton, Stepper, Tile, WarnBar,
 } from './ui'
 import { Stage1Data } from './stage1'
-import { WikiLocationFish, WikiSveLocations, WikiBuilding, WikiBuildings, WikiCrops, WikiFish, WikiHome, WikiItem, WikiNpc, WikiNpcs } from './wiki'
+import { WikiLocationFish, WikiSveLocations, WikiBuilding, WikiBuildings, WikiCrops, WikiFish, WikiItem, WikiNpc, WikiNpcs } from './wiki'
 import { AdvisorFresh, AdvisorProcess, AnimalAdvisor, Calculate, SeedPlan, Skills } from './calculate'
 import { AnimalHousing, Buildings, EditPlot, FarmError, Greenhouse, MyFarm, MyFarmIsland } from './myfarm'
 import { Component, type ComponentChildren } from 'preact'
@@ -18,6 +18,7 @@ import { PickDonate } from './pickdonate'
 import { PickTools } from './picktools'
 import { PickGift } from './pickgift'
 import { Board } from './board'
+import { WikiHome2, trackRecent } from './wikihome'
 
 class Catch extends Component<{ children: ComponentChildren }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -184,7 +185,7 @@ export function App() {
   const [online, setOnline] = useState(navigator.onLine)
   const [boot, setBoot] = useState(0)
   useEffect(() => {
-    const h = () => { setRoute(parseHash()); document.querySelector('main')?.scrollTo(0, 0) }
+    const h = () => { const r = parseHash(); if (r.tab === 1 && r.sub) trackRecent(r.sub); setRoute(r); document.querySelector('main')?.scrollTo(0, 0) }
     const on = () => setOnline(navigator.onLine)
     addEventListener('hashchange', h); addEventListener('online', on); addEventListener('offline', on)
     navigator.storage?.persist?.().catch(() => {})
@@ -203,7 +204,7 @@ export function App() {
   else if (route.tab === 1) {
     const [k, id] = [sub.split('/')[0], sub.split('/').slice(1).join('/')]
     body = <Catch key={sub}>{k === 'crops' ? <WikiCrops /> : sub === 'fish/sve' ? <WikiSveLocations /> : sub.startsWith('fish/loc/') ? <WikiLocationFish id={sub.slice(9)} /> : k === 'fish' ? <WikiFish /> : k === 'buildings' ? <WikiBuildings /> : k === 'npcs' ? <WikiNpcs />
-      : k === 'item' ? <WikiItem id={id} /> : k === 'building' ? <WikiBuilding id={id} /> : k === 'npc' ? <WikiNpc id={id} /> : <WikiHome />}</Catch>
+      : k === 'item' ? <WikiItem id={id} /> : k === 'building' ? <WikiBuilding id={id} /> : k === 'npc' ? <WikiNpc id={id} /> : !sub ? <WikiHome2 /> : <Page2><Back title="Wiki" /><Empty>หน้านี้จะทำในขั้นถัดไป</Empty></Page2>}</Catch>
   }
   else if (route.tab === 3) {
     body = <Catch key={sub}>{sub === 'fresh' ? <AdvisorFresh /> : sub === 'process' ? <AdvisorProcess /> : sub === 'seeds' ? <SeedPlan /> : sub === 'animals' ? <AnimalAdvisor /> : <Calculate />}</Catch>
