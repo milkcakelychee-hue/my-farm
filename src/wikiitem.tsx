@@ -5,7 +5,7 @@ import { useSave } from './data/useSave'
 import { applyFormula } from './data/farmdata'
 import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
 import { Back, Empty, n, NA, Pic, SEASON_TH, Sve } from './kit'
-import { WikiItem, arr, hhmm, weatherTh, SPOTS } from './wiki'
+import { WikiItem, arr, hhmm, weatherTh, SPOTS, MAP_FILE } from './wiki'
 
 type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
 type Crop = { growth_days: number; regrow_days: number | null; seasons: string | null }
@@ -193,18 +193,33 @@ function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>หาได้ที่ไหน</h2>
+        {(() => {
+          const pins = SPOTS.filter((x) => x.x != null && locs.some((l) => x.match.test(l)))
+          if (!pins.length) return null
+          return (
+            <div style={{ position: 'relative', aspectRatio: '400 / 244', borderRadius: 14, overflow: 'hidden', border: '1px solid var(--line2)', margin: '4px 0 6px' }}>
+              <img src={`${import.meta.env.BASE_URL}img/${MAP_FILE}`} alt="แผนที่" style={{ display: 'block', width: '100%', height: '100%', imageRendering: 'pixelated' }} />
+              {pins.map((x) => (
+                <span style={{ position: 'absolute', left: `${x.x! * 100}%`, top: `${x.y! * 100}%`, transform: 'translate(-50%,-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <span style={{ width: 16, height: 16, borderRadius: '50%', border: '3px solid #FFF', boxShadow: '0 1px 4px rgba(0,0,0,.3)', background: 'var(--accent)' }} />
+                  <span style={{ position: 'absolute', top: '120%', whiteSpace: 'nowrap', fontSize: 11, fontWeight: 700, padding: '2px 6px', borderRadius: 6, background: 'var(--ink)', color: '#FFF' }}>{x.th}</span>
+                </span>
+              ))}
+            </div>
+          )
+        })()}
         {row('เวลา', f.time_start == null ? 'ทั้งวัน' : `${hhmm(f.time_start)}–${hhmm(f.time_end)}`)}
         {row('อากาศ', w ?? NA)}
         {locs.length === 0 ? <Empty>{NA}</Empty> : locs.map((l) => {
           const sp = SPOTS.find((x) => x.match.test(l))
           return (
-            <a href="#/1/fish" style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+            <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)' }}>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 14, fontWeight: 700 }}>{sp?.th ?? l}</span>
                 {sp && sp.th !== l && <span style={{ fontSize: 12, color: 'var(--mute)' }}>{l}</span>}
               </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)' }}>ดูบนแผนที่</span>
-            </a>
+              {sp?.x != null && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)', flexShrink: 0 }} aria-label="อยู่บนแผนที่" />}
+            </div>
           )
         })}
       </div>
