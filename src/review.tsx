@@ -45,13 +45,13 @@ async function bundleTasks(): Promise<DraftTask[]> {
   return out
 }
 
-async function toolTasks(s: SaveData): Promise<DraftTask[]> {
+async function toolTasks(_s: SaveData): Promise<DraftTask[]> {
   const tools = toolLevels(await loadUpgrades())
   const out: DraftTask[] = []
   const bars = new Map<string, { name: string; img: string | null; qty: number }>()
   let gold = 0
-  for (const t of toolDraft.picks) {
-    const next = tools.get(t)?.[s.tool_levels?.[t] ?? 0]
+  for (const [t, i] of Object.entries(toolDraft.picks)) {
+    const next = tools.get(t)?.[i]
     if (!next) continue
     out.push({ key: `t:${t}`, title: `อัป ${t} เป็น ${next.level}`, img: null, sub: `ไปหา Clint · ${n(next.gold)}g`, main: true, template: 'tools' })
     gold += next.gold
@@ -76,7 +76,7 @@ export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 't
     if (!on.length) return
     const now = new Date().toISOString()
     updateSave((x) => ({ ...x, todos: [...x.todos, ...on.map((t) => ({ id: crypto.randomUUID(), title: t.title, status: 'open' as const, due: when ?? undefined, template: t.template, createdAt: now }))] }))
-    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []; toolDraft.picks = []
+    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []; toolDraft.picks = {}
     location.hash = '#/0'
   }
   const row = (t: DraftTask) => (
