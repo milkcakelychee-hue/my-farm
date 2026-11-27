@@ -150,7 +150,7 @@ function ItemLine({ img, en, th, right, onClick, sve }: { img?: string | null; e
   )
 }
 /** ค่า JSON จากฐานข้อมูลอาจเป็นรายการหรือข้อความเดี่ยว */
-const arr = (v: string | null): string[] => {
+export const arr = (v: string | null): string[] => {
   try {
     const j = JSON.parse(v || '[]')
     if (Array.isArray(j)) return j.map(String)
@@ -158,8 +158,8 @@ const arr = (v: string | null): string[] => {
     return [String(j)]
   } catch { return v ? [v] : [] }
 }
-const hhmm = (t: number | null) => (t == null ? '—' : `${String(Math.floor(t / 100) % 24).padStart(2, '0')}:${String(t % 100).padStart(2, '0')}`)
-const weatherTh = (w: string | null) => (!w ? null : /rain/i.test(w) ? 'ฝนตก' : /sun/i.test(w) ? 'แดดออก' : 'ทุกสภาพอากาศ')
+export const hhmm = (t: number | null) => (t == null ? '—' : `${String(Math.floor(t / 100) % 24).padStart(2, '0')}:${String(t % 100).padStart(2, '0')}`)
+export const weatherTh = (w: string | null) => (!w ? null : /rain/i.test(w) ? 'ฝนตก' : /sun/i.test(w) ? 'แดดออก' : 'ทุกสภาพอากาศ')
 
 /* ---------- 15 · หน้าหลัก Wiki ---------- */
 const CAT_IC: Record<string, string> = { 'พืชผล': 'img_pumpkin', 'ปลา': 'img_catfish', 'ของป่า': 'img_salmonberry', 'แร่และอัญมณี': 'img_amethyst', 'อาหารและสูตร': 'img_fried_egg', 'เครื่องจักร': 'img_keg', 'อาคาร': 'img_building_barn', 'NPC': 'img_npc_abigail', 'มอนสเตอร์': 'img_slime' }
@@ -373,9 +373,9 @@ export const SPOTS: Spot[] = [
   { key: 'island', th: 'Ginger Island', match: /ginger island|volcano/i },
   { key: 'market', th: 'Night Market', match: /night market/i },
 ]
-const spotOf = (loc: string) => SPOTS.find((s) => s.match.test(loc))?.key ?? 'other'
-const fishSpots = (f: FishRow) => [...new Set(arr(f.locations).map(spotOf))]
-const MAP_FILE = 'img_map_world.png'
+export const spotOf = (loc: string) => SPOTS.find((s) => s.match.test(loc))?.key ?? 'other'
+export const fishSpots = (f: FishRow) => [...new Set(arr(f.locations).map(spotOf))]
+export const MAP_FILE = 'img_map_world.png'
 
 function FishMap({ value, onChange, counts }: { value: string | null; onChange: (k: string | null) => void; counts: Record<string, number> }) {
   const [ok, setOk] = useState(true)

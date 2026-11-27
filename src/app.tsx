@@ -5,7 +5,7 @@ import {
   ItemRow, OfflineBanner, Page, PrimaryButton, SecondaryButton, SectionHead, Skeleton, Stepper, Tile, WarnBar,
 } from './ui'
 import { Stage1Data } from './stage1'
-import { WikiLocationFish, WikiSveLocations, WikiBuilding, WikiBuildings, WikiCrops, WikiFish, WikiNpc, WikiNpcs } from './wiki'
+import { WikiLocationFish, WikiSveLocations, WikiBuilding, WikiBuildings, WikiCrops, WikiNpc, WikiNpcs } from './wiki'
 import { AdvisorFresh, AdvisorProcess, AnimalAdvisor, Calculate, SeedPlan, Skills } from './calculate'
 import { AnimalHousing, Buildings, EditPlot, FarmError, Greenhouse, MyFarm, MyFarmIsland } from './myfarm'
 import { Component, type ComponentChildren } from 'preact'
@@ -21,6 +21,7 @@ import { Board } from './board'
 import { WikiHome2, trackRecent } from './wikihome'
 import { WikiList, LISTS } from './wikilist'
 import { WikiItem2 } from './wikiitem'
+import { WikiFish2 } from './wikifish'
 
 class Catch extends Component<{ children: ComponentChildren }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -205,7 +206,7 @@ export function App() {
   }
   else if (route.tab === 1) {
     const [k, id] = [sub.split('/')[0], sub.split('/').slice(1).join('/')]
-    body = <Catch key={sub}>{LISTS[sub] ? <WikiList kind={sub} /> : k === 'crops' ? <WikiCrops /> : sub === 'fish/sve' ? <WikiSveLocations /> : sub.startsWith('fish/loc/') ? <WikiLocationFish id={sub.slice(9)} /> : k === 'fish' ? <WikiFish /> : k === 'buildings' ? <WikiBuildings /> : k === 'npcs' ? <WikiNpcs />
+    body = <Catch key={sub}>{LISTS[sub] ? <WikiList kind={sub} /> : k === 'crops' ? <WikiCrops /> : sub === 'fish/sve' ? <WikiSveLocations /> : sub.startsWith('fish/loc/') ? <WikiLocationFish id={sub.slice(9)} /> : sub === 'fish' ? <WikiFish2 /> : k === 'buildings' ? <WikiBuildings /> : k === 'npcs' ? <WikiNpcs />
       : k === 'item' ? <WikiItem2 id={id} /> : k === 'building' ? <WikiBuilding id={id} /> : k === 'npc' ? <WikiNpc id={id} /> : !sub ? <WikiHome2 /> : <Page2><Back title="Wiki" /><Empty>หน้านี้จะทำในขั้นถัดไป</Empty></Page2>}</Catch>
   }
   else if (route.tab === 3) {
