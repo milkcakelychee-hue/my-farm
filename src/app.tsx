@@ -9,39 +9,13 @@ import { WikiLocationFish, WikiSveLocations, WikiBuilding, WikiBuildings, WikiCr
 import { AdvisorFresh, AdvisorProcess, AnimalAdvisor, Calculate, SeedPlan, Skills } from './calculate'
 import { AnimalHousing, Buildings, EditPlot, FarmError, Greenhouse, MyFarm, MyFarmIsland } from './myfarm'
 import { Component, type ComponentChildren } from 'preact'
+import { BottomNav, TAB_LABELS, Back, Empty, Page as Page2 } from './kit'
+import { Today } from './today'
 
 class Catch extends Component<{ children: ComponentChildren }, { e: Error | null }> {
   state = { e: null as Error | null }
   static getDerivedStateFromError(e: Error) { return { e } }
   render() { return this.state.e ? <FarmError e={this.state.e} /> : this.props.children }
-}
-
-/* ---------- แถบนำทางล่าง (จากบอร์ด 01 Today) ---------- */
-const TABS = [
-  { label: 'วันนี้', icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" /></> },
-  { label: 'Wiki', icon: <><path d="M4 5.5A1.5 1.5 0 015.5 4H19v14H5.5A1.5 1.5 0 004 19.5z" /><path d="M8 8h7" /></> },
-  { label: 'My Farm', icon: <><path d="M12 21v-9" /><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z" /><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z" /></> },
-  { label: 'คำนวณ', icon: <><rect x="5" y="3" width="14" height="18" rx="3" /><path d="M9 8h6M9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01" /></> },
-  { label: 'เพิ่มเติม', icon: <><rect x="4" y="4" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" /></> },
-]
-
-function BottomNav({ tab, onTab }: { tab: number; onTab: (i: number) => void }) {
-  return (
-    <nav style={{ flex: 'none', display: 'flex', padding: '8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px)', minHeight: 90, background: 'var(--card)', borderRadius: '28px 28px 0 0', boxShadow: 'var(--sh-nav)' }}>
-      {TABS.map((t, i) => {
-        const on = i === tab
-        const c = on ? 'var(--ink)' : 'var(--soft)'
-        return (
-          <button aria-current={on ? 'page' : undefined} onClick={() => onTab(i)} style={{ flex: 1, height: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, border: 0, background: 'none', color: c, fontSize: 12, fontWeight: on ? 700 : 600 }}>
-            <span style={{ width: 56, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 16, background: on ? 'var(--nav-pill)' : 'none' }}>
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{t.icon}</svg>
-            </span>
-            {t.label}
-          </button>
-        )
-      })}
-    </nav>
-  )
 }
 
 /* ---------- Splash (บอร์ด 36) ---------- */
@@ -227,13 +201,15 @@ export function App() {
   else if (route.tab === 3) {
     body = <Catch key={sub}>{sub === 'fresh' ? <AdvisorFresh /> : sub === 'process' ? <AdvisorProcess /> : sub === 'seeds' ? <SeedPlan /> : sub === 'animals' ? <AnimalAdvisor /> : <Calculate />}</Catch>
   }
+  else if (route.tab === 0 && sub === 'add') body = <Page2><Back title="เพิ่มงาน" /><Empty>หน้านี้กำลังทำเป็นหน้าถัดไป</Empty></Page2>
+  else if (route.tab === 0 && !sub) body = <Catch key="today"><Today /></Catch>
   else if (route.sub === 'components') body = <ComponentsDemo />
   else if (route.sub === 'states') body = <StatesDemo />
   else if (route.sub === 'storage') body = <StorageTest />
   else if (route.sub === 'data') body = <Stage1Data />
   else if (route.tab === 4) body = <Stage0Menu go={(s) => nav(4, s)} />
   else body = (
-    <Page title={TABS[route.tab].label}>
+    <Page title={TAB_LABELS[route.tab]}>
       <EmptyState title="ยังไม่ได้สร้างหน้านี้" body="หน้านี้จะทำในขั้นถัดไป" />
     </Page>
   )

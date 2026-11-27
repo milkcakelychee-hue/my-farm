@@ -1,0 +1,137 @@
+// ชิ้นส่วนกลางของดีไซน์ใหม่ (รีดีไซน์ 2026-11) — หน้าที่ทำใหม่ใช้ไฟล์นี้ ไม่ใช้ ui.tsx เดิม
+import type { ComponentChildren, JSX } from 'preact'
+import { icon } from './data/icons'
+
+type S = JSX.CSSProperties
+const BASE = import.meta.env.BASE_URL
+export const NA = 'ยังไม่มีข้อมูล'
+export const n = (v: number) => v.toLocaleString('en-US')
+export const SEASON_TH: Record<string, string> = { Spring: 'ใบไม้ผลิ', Summer: 'ร้อน', Fall: 'ใบไม้ร่วง', Winter: 'หนาว' }
+
+/** รูปจากเกม (image.id) ถ้ายังไม่มีรูปเป็นกรอบเส้นประ */
+export function Pic({ id, size = 40, r = 9, alt = '' }: { id?: string | null; size?: number; r?: number; alt?: string }) {
+  const f = icon(id)
+  const box: S = { width: size, height: size, borderRadius: r, flexShrink: 0, boxSizing: 'border-box' }
+  if (!f) return <span aria-hidden="true" style={{ ...box, border: '1.5px dashed var(--slot)', display: 'inline-block' }} />
+  return <img src={`${BASE}img/${f}`} alt={alt} width={size} height={size} style={{ ...box, objectFit: 'contain', imageRendering: 'pixelated' }} />
+}
+
+export const Sve = ({ small }: { small?: boolean }) => (
+  <span style={{ padding: small ? '1px 5px' : '2px 7px', borderRadius: small ? 5 : 6, background: 'var(--sve)', color: '#FFF', fontSize: small ? 9 : 10, fontWeight: 700, letterSpacing: '.04em', lineHeight: 1.5, flexShrink: 0 }}>SVE</span>
+)
+
+/** ชื่อ 2 บรรทัด: อังกฤษหนา + ไทยจาง (ไม่มีชื่อไทย = "ชื่อไทย") */
+export function Name({ en, th, sve, size = 15, extra }: { en: string; th?: string | null; sve?: boolean; size?: number; extra?: string }) {
+  return (
+    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <span style={{ fontSize: size, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{en}{sve && <Sve />}</span>
+      <span style={{ fontSize: 12, color: 'var(--mute)' }}>{th || 'ชื่อไทย'}{extra ? ` · ${extra}` : ''}</span>
+    </span>
+  )
+}
+
+export const Label = ({ children, right }: { children: ComponentChildren; right?: ComponentChildren }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 28 }}>
+    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)', letterSpacing: '.06em' }}>{children}</span>{right}
+  </div>
+)
+
+export const H2 = ({ children, right }: { children: ComponentChildren; right?: ComponentChildren }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 6 }}>
+    <h2 style={{ fontSize: 18, fontWeight: 700 }}>{children}</h2>{right}
+  </div>
+)
+
+export const Page = ({ children, pad = '56px 16px 24px', gap = 18 }: { children: ComponentChildren; pad?: string; gap?: number }) => (
+  <div style={{ padding: pad, display: 'flex', flexDirection: 'column', gap }}>{children}</div>
+)
+
+export function Back({ title, right, onBack }: { title: string; right?: ComponentChildren; onBack?: () => void }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <button aria-label="ย้อนกลับ" onClick={onBack ?? (() => history.back())} style={{ width: 44, height: 44, border: 0, borderRadius: 12, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+      </button>
+      <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', flex: 1 }}>{title}</h1>{right}
+    </div>
+  )
+}
+
+/** ปุ่มสลับแบบแบ่งช่อง */
+export function Seg<T extends string | number>({ items, value, onChange, h = 40 }: { items: { v: T; label: ComponentChildren }[]; value: T; onChange: (v: T) => void; h?: number }) {
+  return (
+    <div role="tablist" style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, gap: 4, padding: 4, background: 'var(--fill)', borderRadius: 12 }}>
+      {items.map((it) => {
+        const on = it.v === value
+        return <button role="tab" aria-selected={on} onClick={() => onChange(it.v)} style={{ height: h, border: 0, borderRadius: 9, fontSize: 14, fontWeight: on ? 700 : 600, color: on ? 'var(--ink)' : 'var(--soft)', background: on ? '#FFF' : 'transparent', boxShadow: on ? '0 1px 3px rgba(0,0,0,.08)' : 'none' }}>{it.label}</button>
+      })}
+    </div>
+  )
+}
+
+/** ตัวนับ: − ช่องพิมพ์ + (เล็ก) */
+export function Stepper({ value, onChange, min = 0, max, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string }) {
+  const clamp = (v: number) => Math.max(min, max == null ? v : Math.min(max, v))
+  const b: S = { width: 32, height: 32, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600 }
+  return (
+    <div style={{ height: 34, borderRadius: 9, border: '1px solid var(--line2)', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <button aria-label={`ลด${label}`} style={b} onClick={() => onChange(clamp(value - 1))}>−</button>
+      <input aria-label={label} inputMode="numeric" value={String(value)} onInput={(e) => { const v = parseInt((e.target as HTMLInputElement).value.replace(/\D/g, '') || '0'); onChange(clamp(v)) }}
+        style={{ width: 36, border: 0, outline: 'none', background: 'transparent', textAlign: 'center', fontSize: 15, fontWeight: 700, padding: 0 }} />
+      <button aria-label={`เพิ่ม${label}`} style={b} onClick={() => onChange(clamp(value + 1))}>+</button>
+    </div>
+  )
+}
+
+export const Primary = ({ children, onClick, style }: { children: ComponentChildren; onClick?: () => void; style?: S }) => (
+  <button onClick={onClick} style={{ height: 54, border: 0, borderRadius: 14, background: 'var(--accent)', color: '#FFF', fontSize: 16, fontWeight: 700, ...style }}>{children}</button>
+)
+
+export const Chev = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+
+export function Empty({ children }: { children: ComponentChildren }) {
+  return <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--mute)' }}>{children}</div>
+}
+
+/* ---------- แถบแท็บล่าง ---------- */
+const TAB_ICONS = [
+  'M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z',
+  'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7',
+  'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
+  'M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1',
+  'M5 12h.01M12 12h.01M19 12h.01',
+]
+export const TAB_LABELS = ['วันนี้', 'Wiki', 'My Farm', 'คำนวณ', 'เพิ่มเติม']
+export function BottomNav({ tab, onTab }: { tab: number; onTab: (i: number) => void }) {
+  return (
+    <nav style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', paddingTop: 8, paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)', borderTop: '1px solid var(--line)', background: '#FFF' }}>
+      {TAB_LABELS.map((label, i) => {
+        const on = i === tab
+        return (
+          <button aria-current={on ? 'page' : undefined} onClick={() => onTab(i)} style={{ minHeight: 48, border: 0, background: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: on ? 700 : 500, color: on ? 'var(--ink)' : 'var(--mute)' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={on ? 'var(--accent)' : 'var(--mute)'} stroke-width={i === 4 ? 3.5 : 2} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={TAB_ICONS[i]} /></svg>
+            {label}
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+/** แผ่นเลื่อนขึ้นจากด้านล่าง */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFF', borderRadius: '24px 24px 0 0', padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '92%', overflowY: 'auto' }}>
+        <div style={{ width: 40, height: 5, borderRadius: 3, background: '#DDD', alignSelf: 'center' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em' }}>{title}</h1>
+          <button aria-label="ปิด" onClick={onClose} style={{ width: 44, height: 44, border: 0, borderRadius: 12, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}

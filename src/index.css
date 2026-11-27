@@ -1,68 +1,85 @@
-/* ฟอนต์ self-host เพื่อใช้ออฟไลน์ (น้ำหนักตามที่ดีไซน์โหลด) */
-@import '@fontsource/plus-jakarta-sans/500.css';
-@import '@fontsource/plus-jakarta-sans/600.css';
-@import '@fontsource/plus-jakarta-sans/700.css';
-@import '@fontsource/plus-jakarta-sans/800.css';
-@import '@fontsource/ibm-plex-sans-thai-looped/400.css';
-@import '@fontsource/ibm-plex-sans-thai-looped/500.css';
-@import '@fontsource/ibm-plex-sans-thai-looped/600.css';
-@import '@fontsource/ibm-plex-sans-thai-looped/700.css';
+/* ฟอนต์ self-host เพื่อใช้ออฟไลน์ · เนื้อหา = Bai Jamjuree · หัวข้อ = Inter + IBM Plex Sans Thai */
+@import '@fontsource/bai-jamjuree/400.css';
+@import '@fontsource/bai-jamjuree/500.css';
+@import '@fontsource/bai-jamjuree/600.css';
+@import '@fontsource/bai-jamjuree/700.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/ibm-plex-sans-thai/600.css';
+@import '@fontsource/ibm-plex-sans-thai/700.css';
 
-/* Design tokens — บอร์ด 32 / 32a (สเปกข้อ 2) · โหมดสว่างเท่านั้น */
+/* Design tokens — รีดีไซน์ 2026-11 (มินิมอล ขาว/ดำ/เทา + ส้มแดง) · โหมดสว่างเท่านั้น */
 :root {
-  --brand: linear-gradient(100deg, #FFD25E 0%, #FDB927 50%, #F7A441 100%);
-  --brand-160: linear-gradient(160deg, #FFD25E 0%, #FDB927 55%, #F7A441 100%);
-  --amber: #FDB927;
-  --amber-deep: #A86E0C;
-  --amber-soft: #FFE6B4;
-  --page: #F4F1EB;
-  --page-bg: radial-gradient(120% 320px at 50% 0%, #FFE6B4 0%, rgba(244,241,235,0) 100%), #F4F1EB;
+  --bg: #FFFFFF;
+  --ink: #111111;
+  --ink2: #444444;
+  --soft: #6B6B6B;
+  --mute: #8A8A8A;
+  --line: #EEEEEE;
+  --line2: #E5E5E5;
+  --fill: #F3F3F3;
+  --fill2: #F5F5F5;
+  --slot: #CFCFCF;
+  --accent: #E8481C;
+  --accent-soft: #FDECE6;
+  --accent-ink: #C23A14;
+  --good: #2E7D32;
+  --sve: linear-gradient(135deg, #FF7A45, #E8481C 55%, #C2185B);
+
+  --font: 'Bai Jamjuree', sans-serif;
+  --font-head: 'Inter', 'IBM Plex Sans Thai', sans-serif;
+
+  /* ชื่อเดิมของหน้าที่ยังไม่ได้ทำใหม่ — ชี้ไปที่ค่าใหม่ชั่วคราว */
+  --brand: var(--accent);
+  --brand-160: var(--accent);
+  --amber: var(--accent);
+  --amber-deep: var(--accent-ink);
+  --amber-soft: var(--accent-soft);
+  --page: var(--bg);
+  --page-bg: var(--bg);
   --card: #FFFFFF;
-  --sunken: #FAF6EE;
-  --hairline: #E8D9B5;
-  --ink: #26201A;
-  --soft: #6B6157;
-  --body2: #4F463D;
-  --win-line: #8FA83A;
-  --win-bg: #F5F9E4;
-  --win-ink: #5B6E1E;
-  --warn: #A63D2A;
-  --warn-bg: #F9DDD6;
-  --note-bg: #FFE9C7;
-  --note-ink: #8A4B0C;
+  --sunken: var(--fill2);
+  --hairline: var(--line2);
+  --body2: var(--ink2);
+  --win-line: var(--good);
+  --win-bg: #EAF4EA;
+  --win-ink: var(--good);
+  --warn: var(--accent-ink);
+  --warn-bg: var(--accent-soft);
+  --note-bg: var(--accent-soft);
+  --note-ink: var(--accent-ink);
   --flower: #E985A6;
   --once: #8FA83A;
   --regrow: #C5D68F;
-  --empty: #ECE6DC;
-  --slot-line: #CDBEA6;
-  --slot-bg: #F6F0E4;
-  --explain-bg: #FFF8E8;
-  --explain-line: #F0DFB4;
-  --nav-pill: #FFE08A;
-
+  --empty: var(--fill);
+  --slot-line: var(--slot);
+  --slot-bg: #FFFFFF;
+  --explain-bg: var(--fill2);
+  --explain-line: var(--line2);
+  --nav-pill: var(--fill);
   --r-icon: 10px;
   --r-tile: 14px;
-  --r-card: 20px;
-  --r-big: 28px;
-
-  --sh-card: 0 2px 10px rgba(90,60,20,.08);
-  --sh-primary: 0 6px 16px rgba(247,164,65,.35);
-  --sh-nav: 0 -4px 20px rgba(90,60,20,.07);
-  --sh-dialog: 0 10px 30px rgba(90,60,20,.18);
-
-  --font: 'Plus Jakarta Sans', 'IBM Plex Sans Thai Looped', sans-serif;
+  --r-card: 16px;
+  --r-big: 24px;
+  --sh-card: 0 0 0 1px var(--line2);
+  --sh-primary: none;
+  --sh-nav: 0 -1px 0 var(--line);
+  --sh-dialog: 0 10px 30px rgba(0,0,0,.18);
   color-scheme: light;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
 body {
-  background: var(--page);
   font-family: var(--font);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
 }
-button { font-family: inherit; cursor: pointer; }
+h1, h2, h3 { font-family: var(--font-head); margin: 0; }
+button, input { font-family: inherit; }
+button { cursor: pointer; color: inherit; }
+input { font-size: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #app { height: 100%; }
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
