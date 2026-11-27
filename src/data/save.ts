@@ -2,7 +2,7 @@
 // เนื้อหาตามสเปกข้อ 5: แอปจด "ความจุ" ไม่ใช่ log
 import { createStore, get, set, del, keys } from 'idb-keyval'
 
-export const SAVE_SCHEMA_VERSION = 4
+export const SAVE_SCHEMA_VERSION = 5
 export const MAX_SAVES = 3
 export type Season = 'Spring' | 'Summer' | 'Fall' | 'Winter'
 export type SprinklerKind = 'basic' | 'quality' | 'iridium' | 'custom'
@@ -43,6 +43,7 @@ export interface SaveData {
   calc?: { fertilizer?: string }                  // ปุ๋ยที่ใช้คำนวณ (item id)
   ginger_island: boolean
   todos: Todo[]
+  tool_levels: Record<string, number>              // ชื่อเครื่องมือ -> ขั้นที่มี (0 = เริ่มต้น, 1 = ขั้นแรกในตาราง tool_upgrade ...)
   bundle_done: string[]                            // "bundle_id:item_id" ที่ส่งเข้า Bundle แล้ว
   last_backup_at: string | null
   created_at: string
@@ -57,7 +58,7 @@ export function newSave(id: string, name: string, date: SaveData['date']): SaveD
   return {
     schema_version: SAVE_SCHEMA_VERSION, id, name, date, plots: [], machines: { keg: 0, preserves_jar: 0 },
     greenhouse: { crop_id: 'ancient_fruit', planted: null, plants: 0 }, animal_housing: { coop: [], barn: [] }, buildings: {},
-    skills: { levels: { Farming: 0, Fishing: 0, Foraging: 0, Mining: 0 }, professions: [] }, ginger_island: false, todos: [], bundle_done: [],
+    skills: { levels: { Farming: 0, Fishing: 0, Foraging: 0, Mining: 0 }, professions: [] }, ginger_island: false, todos: [], bundle_done: [], tool_levels: {},
     last_backup_at: null, created_at: now, updated_at: now,
   }
 }
@@ -105,5 +106,6 @@ export function migrateSave(s: any, from: number): SaveData {
     o = { ...o, skills: { levels: { Farming: lv, Fishing: 0, Foraging: 0, Mining: 0 }, professions: o.skills?.professions ?? [] } }
   }
   if (from < 4) o = { ...o, bundle_done: o.bundle_done ?? [] }
+  if (from < 5) o = { ...o, tool_levels: o.tool_levels ?? {} }
   return { ...o, schema_version: SAVE_SCHEMA_VERSION }
 }

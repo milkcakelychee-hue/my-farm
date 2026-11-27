@@ -4,6 +4,8 @@ import type { GameDate } from './data/save'
 import { updateSave, useSave } from './data/useSave'
 import { buildDraft, loadBuildings } from './buildpicker'
 import { bundleDraft, loadBundles } from './pickdonate'
+import { loadUpgrades, toolDraft, toolLevels } from './picktools'
+import type { SaveData } from './data/save'
 import { WhenPicker } from './addtodo'
 import { Back, Empty, Label, n, Pic, Primary } from './kit'
 
@@ -43,12 +45,29 @@ async function bundleTasks(): Promise<DraftTask[]> {
   return out
 }
 
-export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' }) {
+async function toolTasks(s: SaveData): Promise<DraftTask[]> {
+  const tools = toolLevels(await loadUpgrades())
+  const out: DraftTask[] = []
+  const bars = new Map<string, { name: string; img: string | null; qty: number }>()
+  let gold = 0
+  for (const t of toolDraft.picks) {
+    const next = tools.get(t)?.[s.tool_levels?.[t] ?? 0]
+    if (!next) continue
+    out.push({ key: `t:${t}`, title: `อัป ${t} เป็น ${next.level}`, img: null, sub: `ไปหา Clint · ${n(next.gold)}g`, main: true, template: 'tools' })
+    gold += next.gold
+    if (next.bar_item_id) { const c = bars.get(next.bar_item_id) ?? { name: next.bar_name ?? next.bar_item_id, img: next.bar_img, qty: 0 }; c.qty += next.bar_qty ?? 0; bars.set(next.bar_item_id, c) }
+  }
+  for (const [id, b] of bars) out.push({ key: `bar:${id}`, title: `เก็บ ${b.name} × ${n(b.qty)}`, img: b.img, template: 'tools' })
+  if (gold) out.push({ key: 'gold', title: `เตรียมเงิน ${n(gold)}g`, template: 'tools' })
+  return out
+}
+
+export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 'tools' }) {
   const s = useSave()
   const [tasks, setTasks] = useState<DraftTask[] | null>(null)
   const [off, setOff] = useState<Set<string>>(new Set())
   const [due, setDue] = useState<GameDate | null | undefined>(undefined)
-  useEffect(() => { (kind === 'bundle' ? bundleTasks() : buildTasks()).then(setTasks, () => setTasks([])) }, [kind])
+  useEffect(() => { if (s) (kind === 'bundle' ? bundleTasks() : kind === 'tools' ? toolTasks(s) : buildTasks()).then(setTasks, () => setTasks([])) }, [kind, !!s])
   if (!s) return null
   const when = due === undefined ? s.date : due
   const on = (tasks ?? []).filter((t) => !off.has(t.key))
@@ -57,7 +76,7 @@ export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' }) {
     if (!on.length) return
     const now = new Date().toISOString()
     updateSave((x) => ({ ...x, todos: [...x.todos, ...on.map((t) => ({ id: crypto.randomUUID(), title: t.title, status: 'open' as const, due: when ?? undefined, template: t.template, createdAt: now }))] }))
-    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []
+    buildDraft.qty = {}; buildDraft.other = ''; bundleDraft.picks = []; toolDraft.picks = []
     location.hash = '#/0'
   }
   const row = (t: DraftTask) => (
