@@ -4,7 +4,7 @@ import { query } from './data/gamedb'
 import { useSave } from './data/useSave'
 import { applyFormula } from './data/farmdata'
 import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
-import { Back, Empty, n, NA, Pic, SEASON_TH, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, SEASON_TH, SIcon, Sve } from './kit'
 import { WikiItem, arr, hhmm, weatherTh, SPOTS, MAP_FILE } from './wiki'
 
 type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
@@ -88,7 +88,7 @@ export function WikiItem2({ id }: { id: string }) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
         {box('โต', <span style={{ fontSize: 20, fontWeight: 700 }}>{crop.growth_days} <span style={{ fontSize: 13, fontWeight: 600 }}>วัน</span></span>)}
-        {box('ฤดู', <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{seasons.length ? seasons.map((x) => SEASON_TH[x]).join(' · ') : NA}</span>)}
+        {box('ฤดู', seasons.length ? <span style={{ display: 'flex', gap: 4, marginTop: 2, flexWrap: 'wrap' }}>{['Spring', 'Summer', 'Fall', 'Winter'].filter((x) => seasons.includes(x)).map((x) => <SIcon s={x} size={24} />)}</span> : <span style={{ fontSize: 14, fontWeight: 700 }}>{NA}</span>)}
         {box('ขาย', <span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span>)}
       </div>
       {crop.regrow_days && <span style={{ fontSize: 13, color: 'var(--soft)', marginTop: -8 }}>เก็บซ้ำได้ทุก {crop.regrow_days} วัน</span>}
@@ -106,7 +106,7 @@ export function WikiItem2({ id }: { id: string }) {
         <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 12, color: 'var(--soft)' }}>ปลูกทันถึง</span>
-            <span style={{ fontSize: 16, fontWeight: 700 }}>{lastPlant >= 1 ? `วันที่ ${lastPlant} ${SEASON_TH[s!.date.season]}` : 'ปลูกไม่ทันในฤดูเดียว'}</span>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>{lastPlant >= 1 ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>วันที่ {lastPlant} <SIcon s={s!.date.season} size={20} /></span> : 'ปลูกไม่ทันในฤดูเดียว'}</span>
           </span>
           {lastPlant >= 1 && <span style={{ height: 32, padding: '0 10px', borderRadius: 9, background: left >= 0 ? 'var(--accent-soft)' : 'var(--fill)', color: left >= 0 ? 'var(--accent-ink)' : 'var(--soft)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', flexShrink: 0 }}>{left > 0 ? `เหลือ ${left} วัน` : left === 0 ? 'วันนี้วันสุดท้าย' : 'เลยแล้ว'}</span>}
         </div>
@@ -189,7 +189,7 @@ function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
       <Head it={it} cat="ปลา" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
         <Box label="ความยาก"><span style={{ fontSize: 20, fontWeight: 700 }}>{f.difficulty ?? NA}</span></Box>
-        <Box label="ฤดู"><span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{all ? 'ทุกฤดู' : seasons.length ? seasons.map((x) => SEASON_TH[x] ?? x).join(' · ') : NA}</span></Box>
+        <Box label="ฤดู">{(all || seasons.length) ? <span style={{ display: 'flex', gap: 4, marginTop: 2, flexWrap: 'wrap' }}>{['Spring', 'Summer', 'Fall', 'Winter'].filter((x) => all || seasons.includes(x)).map((x) => <SIcon s={x} size={24} />)}</span> : <span style={{ fontSize: 14, fontWeight: 700 }}>{NA}</span>}</Box>
         <Box label="ขาย"><span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span></Box>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>

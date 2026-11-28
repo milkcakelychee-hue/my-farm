@@ -7,6 +7,12 @@ const BASE = import.meta.env.BASE_URL
 export const NA = 'ยังไม่มีข้อมูล'
 export const n = (v: number) => v.toLocaleString('en-US')
 export const SEASON_TH: Record<string, string> = { Spring: 'ใบไม้ผลิ', Summer: 'ร้อน', Fall: 'ใบไม้ร่วง', Winter: 'หนาว' }
+/** ไอคอนฤดูจากเกม (ใช้แทนคำว่าฤดูในรายละเอียดย่อย) */
+export const SIcon = ({ s, size = 18 }: { s: string; size?: number }) => (
+  <span role="img" aria-label={SEASON_TH[s] ?? s} style={{ display: 'inline-flex', verticalAlign: 'middle' }}><Pic id={`img_season_${s.toLowerCase()}`} size={size} r={4} frame={false} alt="" /></span>
+)
+/** ป้ายแท็บฤดู: ไอคอน + ชื่อ */
+export const seasonTab = (s: string) => <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 12, lineHeight: 1.1 }}><Pic id={`img_season_${s.toLowerCase()}`} size={20} r={4} frame={false} alt="" />{SEASON_TH[s]}</span>
 
 /** รูปจากเกม (image.id) ถ้ายังไม่มีรูปเป็นกรอบเส้นประ */
 export function Pic({ id, size = 40, r = 9, alt = '', frame = true }: { id?: string | null; size?: number; r?: number; alt?: string; frame?: boolean }) {

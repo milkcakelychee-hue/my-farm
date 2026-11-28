@@ -4,7 +4,7 @@ import { allFish, type FishRow } from './data/wikidata'
 import { useSave } from './data/useSave'
 import { SEASONS } from './data/farmdata'
 import { arr, fishSpots, hhmm, MAP_FILE, SPOTS, weatherTh } from './wiki'
-import { Back, Empty, n, NA, Pic, Seg, SEASON_TH, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, Seg, Sve, seasonTab } from './kit'
 import { query } from './data/gamedb'
 
 // รูปจากเกมแทนสถานที่ที่ไม่อยู่บนแผนที่ (ชั่วคราว รอ Blue เลือก)
@@ -63,7 +63,7 @@ export function WikiFish2() {
             })}
           </div>
         )}
-        <Seg items={SEASONS.map((x) => ({ v: x as string, label: SEASON_TH[x] }))} value={season} onChange={setSeason} h={36} />
+        <Seg items={SEASONS.map((x) => ({ v: x as string, label: seasonTab(x) }))} value={season} onChange={setSeason} h={52} />
       </div>
       <div style={{ padding: '10px 16px 24px' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mute)', letterSpacing: '.06em' }}>{spotTh} · {list.length} ตัว</span>

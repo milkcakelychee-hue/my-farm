@@ -4,7 +4,7 @@ import { query } from './data/gamedb'
 import { listSaves, setActiveId, type GameDate, type SaveData, type Todo } from './data/save'
 import { updateSave, useSave } from './data/useSave'
 import { dayIndex, fromIndex, harvests, useFarmData } from './data/farmdata'
-import { Label, NA, Pic, SEASON_TH, Sheet, Sve, n, H2, Empty } from './kit'
+import { Label, NA, Pic, Sheet, SIcon, Sve, n, H2, Empty } from './kit'
 
 export type Ev = { id: string; season: string; day_start: number; day_end: number | null; kind: string; name_en: string; npc_id: string | null; npc_th: string | null; image_id: string | null; pack: string | null }
 let evCache: Promise<Ev[]> | null = null
@@ -64,7 +64,7 @@ export function Today() {
       <div style={{ padding: '56px 16px 110px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 13, color: 'var(--soft)', fontWeight: 500 }}>ปีที่ {vd.year} · {SEASON_TH[vd.season]}</span>
+            <span style={{ fontSize: 13, color: 'var(--soft)', fontWeight: 500 }}>ปีที่ {vd.year} · <SIcon s={vd.season} /></span>
             <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em' }}>วันที่ {vd.day}</h1>
           </div>
           <button aria-label="เปลี่ยนเซฟ" onClick={() => listSaves().then(setSaves)} style={{ height: 44, padding: '0 12px', border: '1px solid var(--line2)', borderRadius: 12, background: '#FFF', display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, maxWidth: 170 }}>
@@ -92,7 +92,7 @@ export function Today() {
 
         {isToday
           ? <button onClick={nextDay} style={{ height: 52, border: 0, borderRadius: 14, background: 'var(--ink)', color: '#FFF', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              เริ่มวันใหม่ <span style={{ color: '#9A9A9A', fontWeight: 500 }}>{s.date.day} → {fromIndex(todayI + 1).day}{fromIndex(todayI + 1).season !== s.date.season ? ` ${SEASON_TH[fromIndex(todayI + 1).season]}` : ''}</span>
+              เริ่มวันใหม่ <span style={{ color: '#9A9A9A', fontWeight: 500 }}>{s.date.day} → {fromIndex(todayI + 1).day}{fromIndex(todayI + 1).season !== s.date.season ? <> <SIcon s={fromIndex(todayI + 1).season} /></> : ''}</span>
             </button>
           : <button onClick={() => setView(null)} style={{ height: 52, border: '1px solid var(--line2)', borderRadius: 14, background: '#FFF', fontSize: 15, fontWeight: 600 }}>กลับไปวันนี้ (วันที่ {s.date.day})</button>}
 
@@ -157,7 +157,7 @@ export function Today() {
             <button onClick={() => { if (x.id === s.id) return setSaves(null); setActiveId(x.id).then(() => location.reload()) }} style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', borderRadius: 14, background: '#FFF', border: x.id === s.id ? '1.5px solid var(--ink)' : '1px solid var(--line2)', textAlign: 'left' }}>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{x.name}</span>
-                <span style={{ fontSize: 12, color: 'var(--mute)' }}>ปีที่ {x.date.year} · {SEASON_TH[x.date.season]} วันที่ {x.date.day}</span>
+                <span style={{ fontSize: 12, color: 'var(--mute)' }}>ปีที่ {x.date.year} · <SIcon s={x.date.season} size={16} /> วันที่ {x.date.day}</span>
               </span>
               {x.id === s.id && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>ใช้อยู่</span>}
             </button>

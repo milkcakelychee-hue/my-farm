@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks'
 import type { GameDate } from './data/save'
 import { updateSave, useSave } from './data/useSave'
-import { Label, Pic, Primary, Seg, SEASON_TH, Sheet } from './kit'
+import { Label, Pic, Primary, Seg, Sheet, SIcon } from './kit'
 import { PickDate } from './pickdate'
 
 // รูปจากเกมที่ใช้แทนแต่ละเทมเพลต (ชั่วคราว รอ Blue เลือก)
@@ -29,7 +29,7 @@ export function WhenPicker({ value, onChange, today }: { value: GameDate | null;
         <button style={btn(isToday)} onClick={() => onChange(today)}>วันนี้</button>
         <button style={btn(custom)} onClick={() => setCal(true)}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
-          {custom ? `${SEASON_TH[value!.season]} ${value!.day}` : 'เลือกวันจากปฏิทิน'}
+          {custom ? <><SIcon s={value!.season} /> วันที่ {value!.day}</> : 'เลือกวันจากปฏิทิน'}
         </button>
       </div>
       <label style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 4 }}>

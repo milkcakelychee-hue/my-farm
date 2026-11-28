@@ -1,7 +1,7 @@
 // 12 / 12b / 13 / 14 · บอร์ดภารกิจ — Help Wanted (ใครสั่ง + ของที่ต้องส่ง) และ Special Order (เลือกจากรายการ)
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
-import { Back, Empty, n, NA, Pic, Primary, Seg, SEASON_TH, Sheet, Stepper, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, Primary, Seg, Sheet, SIcon, Stepper, Sve } from './kit'
 import { loadNpcs } from './pickgift'
 
 type Item = { id: string; name_en: string; name_th: string | null; image_id: string | null; category: string | null; pack: string }
@@ -167,7 +167,7 @@ export function Board() {
                       <span style={{ fontSize: 13, fontWeight: 700 }}>เลือก 1 อย่างที่จะส่ง</span>
                       {seasons.map((se) => (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {se && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--mute)' }}>{SEASON_TH[se]}</span>}
+                          {se && <SIcon s={se} size={20} />}
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                             {opts.filter((t) => (t.season ?? '') === se).map((t) => {
                               const c = t.seq === choice

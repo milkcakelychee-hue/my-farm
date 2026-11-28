@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
 import { useSave } from './data/useSave'
-import { Back, Empty, n, NA, Pic, Seg, SEASON_TH, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, Seg, SEASON_TH, Sve, seasonTab } from './kit'
 import { SEASONS } from './data/farmdata'
 
 /** สถานที่จากฐานข้อมูล: แยกข้อความแบบรายการจุดของวิกิ แล้วรวมเป็นบรรทัดเดียว */
@@ -54,7 +54,7 @@ export function WikiList({ kind }: { kind: string }) {
           <span class="sr">ค้นหา{cfg.title}</span>
           <input value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={`ค้นหา${cfg.title}`} style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', fontSize: 15 }} />
         </label>
-        {cfg.seasons && <Seg items={SEASONS.map((x) => ({ v: x as string, label: SEASON_TH[x] }))} value={season} onChange={setSeason} />}
+        {cfg.seasons && <Seg items={SEASONS.map((x) => ({ v: x as string, label: seasonTab(x) }))} value={season} onChange={setSeason} h={52} />}
       </div>
       <div style={{ padding: '6px 16px 24px' }}>
         {rows == null ? <Empty>กำลังโหลด…</Empty> : list.length === 0 ? <Empty>ไม่พบ</Empty> : list.map((r) => (

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { GameDate, Season } from './data/save'
 import { dayIndex, fromIndex, SEASONS } from './data/farmdata'
 import { loadEvents, onDay, type Ev } from './today'
-import { Primary, Seg, SEASON_TH, Sheet, Stepper } from './kit'
+import { Primary, Seg, Sheet, SIcon, Stepper, seasonTab } from './kit'
 
 const WEEK = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
 
@@ -23,7 +23,7 @@ export function PickDate({ value, today, title = 'เลือกวัน', onP
         <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: 'var(--soft)' }}>ปีที่</span>
         <Stepper label="ปี" value={year} min={1} onChange={setYear} />
       </div>
-      <Seg items={SEASONS.map((s) => ({ v: s, label: SEASON_TH[s] }))} value={season} onChange={setSeason} />
+      <Seg items={SEASONS.map((s) => ({ v: s, label: seasonTab(s) }))} value={season} onChange={setSeason} h={52} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 6 }}>
         {WEEK.map((w) => <span style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--mute)' }}>{w}</span>)}
         {days.map((d) => {
@@ -46,7 +46,7 @@ export function PickDate({ value, today, title = 'เลือกวัน', onP
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--ink)' }} />วันเกิด</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 6, height: 6, borderRadius: 1, background: 'var(--accent)' }} />เทศกาล</span>
       </div>
-      <Primary onClick={() => onPick(sel)}>ใช้วันนี้: {SEASON_TH[season]} วันที่ {sel.day} ปี {year}</Primary>
+      <Primary onClick={() => onPick(sel)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>ใช้วันนี้: <SIcon s={season} size={20} /> วันที่ {sel.day} ปี {year}</span></Primary>
     </Sheet>
   )
 }
