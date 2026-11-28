@@ -279,8 +279,8 @@ const SKILL_TH: Record<string, string> = { Farming: 'ทักษะฟาร์
 /** "21 Winter, Year 1" = วันที่ออกอากาศรายการทำอาหารทางทีวี · ชื่อคน = ได้จากคนนั้น (ตามที่วิกิเขียน) */
 function unlockView(u: string | null) {
   if (!u) return NA
-  const sk = u.match(/^(Farming|Fishing|Foraging|Mining|Combat) Skill Icon$/)
-  if (sk) return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Pic id={`img_skill_${sk[1].toLowerCase()}`} size={20} r={4} frame={false} />{SKILL_TH[sk[1]]}</span>
+  const sk = u.match(/^(Farming|Fishing|Foraging|Mining|Combat) (?:Skill Icon|Level (\d+))$/)
+  if (sk) return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Pic id={`img_skill_${sk[1].toLowerCase()}`} size={20} r={4} frame={false} />{SKILL_TH[sk[1]]}{sk[2] ? ` เลเวล ${sk[2]}` : ''}</span>
   const m = u.match(/^(\d+)\s+(Spring|Summer|Fall|Winter),\s*Year\s+(\d+)$/)
   if (m) return <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>ทีวี (ช่องทำอาหาร)</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>วันที่ {m[1]} <SIcon s={m[2]} size={20} /> ปี {m[3]}</span></span>
   return u
@@ -339,7 +339,9 @@ function MachineView({ it }: { it: Base }) {
     }, () => setD({ unlock: null, ings: [], rules: [] }))
   }, [it.id])
   const time = (m: number | null) => (m == null ? NA : m >= 1440 && m % 1440 === 0 ? `${m / 1440} วัน` : m >= 60 ? `${Math.round(m / 60)} ชม.` : `${m} นาที`)
-  const CAT_TH: Record<string, string> = { Fruit: 'ผลไม้ใดก็ได้', Vegetable: 'ผักใดก็ได้', Fish: 'ปลาใดก็ได้', Flower: 'ดอกไม้ใดก็ได้' }
+  const CAT_TH: Record<string, string> = { Fruit: 'ผลไม้ใดก็ได้', Vegetable: 'ผักใดก็ได้', Fish: 'ปลาใดก็ได้', Flower: 'ดอกไม้ใดก็ได้', Forage: 'ของป่าใดก็ได้', Mushroom: 'เห็ดใดก็ได้' }
+  // รูปตัวอย่างของหมวด (ใส่อะไรก็ได้ในหมวดนั้น)
+  const CAT_IMG: Record<string, string> = { Fruit: 'img_blueberry', Vegetable: 'img_parsnip', Fish: 'img_catfish', Flower: 'img_tulip', Forage: 'img_leek', Mushroom: 'img_common_mushroom' }
   return (
     <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
       <Head it={it} cat="เครื่องจักร" />
@@ -361,7 +363,7 @@ function MachineView({ it }: { it: Base }) {
           const v = applyFormula(r.price_formula, r.in_price)
           return (
             <a href={`#/1/item/${r.out_id}`} style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
-              <Pic id={r.in_img} size={32} r={7} />
+              <span style={{ position: 'relative', display: 'inline-flex' }}><Pic id={r.in_img ?? (r.in_cat ? CAT_IMG[r.in_cat] : null)} size={32} r={7} />{!r.in_id && r.in_cat && CAT_IMG[r.in_cat] && <span style={{ position: 'absolute', right: -4, bottom: -4, fontSize: 9, fontWeight: 700, padding: '0 3px', borderRadius: 4, background: 'var(--ink)', color: '#FFF' }}>ฯลฯ</span>}</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.4" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               <Pic id={r.out_img} size={32} r={7} />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
