@@ -147,3 +147,27 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     </div>
   )
 }
+
+/* ---------- ไอคอนของสถานที่/แหล่งที่หาได้ (จับคู่ชื่อกับรูปในฐานข้อมูล) ---------- */
+import { query as _q } from './data/gamedb'
+let placeMap: Promise<Map<string, string>> | null = null
+export const loadPlaceIcons = () => (placeMap ??= Promise.all(['item', 'monster', 'location', 'building', 'npc'].map((t) =>
+  _q<{ n: string; img: string }>(`SELECT name_en AS n, image_id AS img FROM ${t} WHERE image_id IN (SELECT id FROM image WHERE status = 'downloaded')`))).then((rs) => {
+  const m = new Map<string, string>()
+  for (const r of rs.flat()) if (!m.has(r.n.toLowerCase())) m.set(r.n.toLowerCase(), r.img)
+  return m
+}))
+// ชื่อที่ไม่ตรงกับชื่อในฐานข้อมูล แต่มีรูปที่ใช้แทนได้ (รูปชุดเดียวกับทายล์สถานที่ในหน้าปลา)
+const PLACE_ALIAS: [RegExp, string][] = [
+  [/desert|oasis/i, 'img_warp_totem_desert'],
+  [/ginger island/i, 'img_ginger_island'],
+  [/slime/i, 'img_slimes'],
+  [/treasure chest/i, 'img_treasure_chest'],
+]
+export function placeIcon(m: Map<string, string>, name: string): string | null {
+  const k = name.toLowerCase().replace(/\s*\([^)]*\)\s*/g, ' ').replace(/^the\s+/, '').trim()
+  for (const v of [k, k.replace(/s$/, ''), k.replace(/ node$/, '')]) if (m.has(v)) return m.get(v)!
+  const pond = k.match(/^(.+?) fish ponds?$/)
+  if (pond) { const f = pond[1].split(/ or /)[0]; if (m.has(f)) return m.get(f)! }
+  return PLACE_ALIAS.find(([re]) => re.test(name))?.[1] ?? null
+}

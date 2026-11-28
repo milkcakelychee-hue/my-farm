@@ -4,7 +4,7 @@ import { query } from './data/gamedb'
 import { useSave } from './data/useSave'
 import { applyFormula } from './data/farmdata'
 import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
-import { Back, Empty, n, NA, Pic, SEASON_TH, SIcon, Sve } from './kit'
+import { Back, Empty, n, NA, Pic, SEASON_TH, SIcon, Sve, loadPlaceIcons, placeIcon } from './kit'
 import { WikiItem, arr, hhmm, weatherTh, SPOTS, MAP_FILE } from './wiki'
 
 type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
@@ -233,6 +233,8 @@ function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
 /* ---------- รายละเอียดของป่า ---------- */
 function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; mineral?: boolean }) {
   const [info, setInfo] = useState<{ seasons: string[]; places: string[] } | null>(null)
+  const [pm, setPm] = useState<Map<string, string> | null>(null)
+  useEffect(() => { loadPlaceIcons().then(setPm, () => {}) }, [])
   useEffect(() => {
     Promise.all([query<{ season: string }>(`SELECT season FROM item_season WHERE item_id = ?`, [it.id]), query<{ location: string }>(`SELECT location FROM item_location WHERE item_id = ?`, [it.id])])
       .then(([ss, ls]) => setInfo({ seasons: ss.map((x) => x.season), places: [...new Set(ls.flatMap((l) => l.location.split('*')).map((x) => x.replace(/^\s*(Foraging|Fishing Pole)\s*:\s*/i, '').trim()).filter(Boolean))] }), () => setInfo({ seasons: [], places: [] }))
@@ -256,8 +258,8 @@ function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; miner
         {info == null ? <Empty>กำลังโหลด…</Empty> : info.places.length === 0 ? <Empty>{NA}</Empty> : (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
             {info.places.map((p) => (
-              <span style={{ minHeight: 32, padding: '5px 10px 5px 7px', borderRadius: 9, background: 'var(--fill2)', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>{p}
+              <span style={{ minHeight: 32, padding: '4px 10px 4px 5px', borderRadius: 9, background: 'var(--fill2)', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
+                {(() => { const ic = pm && placeIcon(pm, p); return ic ? <Pic id={ic} size={22} r={5} frame={false} /> : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" aria-hidden="true" style={{ flexShrink: 0, margin: '0 2px' }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg> })()}{p}
               </span>
             ))}
           </div>
