@@ -5,7 +5,12 @@ import { useSave } from './data/useSave'
 import { Back, Empty, n, NA, Pic, Seg, SEASON_TH, Sve } from './kit'
 import { SEASONS } from './data/farmdata'
 
-export type ListRow = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
+/** สถานที่จากฐานข้อมูล: แยกข้อความแบบรายการจุดของวิกิ แล้วรวมเป็นบรรทัดเดียว */
+export const placeText = (v: string | null) => {
+  const xs = (v ?? '').split(/[|*]/).map((x) => x.replace(/^\s*(Foraging|Fishing Pole)\s*:\s*/i, '').trim()).filter(Boolean)
+  return xs.length ? [...new Set(xs)].join(' · ') : ''
+}
+export type ListRow = { sub?: string; id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
 
 type Cfg = { title: string; seasons: boolean; load: () => Promise<ListRow[]> }
 const price = (v: number | null) => (v == null ? NA : `${n(v)}g`)
@@ -21,12 +26,12 @@ export const LISTS: Record<string, Cfg> = {
   },
   forage: {
     title: 'ของป่า', seasons: true,
-    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: number }>(
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(
       `SELECT i.id, i.name_en, i.name_th, i.image_id, i.content_pack AS pack, i.sell_price,
         (SELECT group_concat(season, ',') FROM item_season WHERE item_id = i.id) AS seasons,
-        (SELECT count(*) FROM item_location WHERE item_id = i.id) AS places
+        (SELECT group_concat(location, '|') FROM item_location WHERE item_id = i.id) AS places
        FROM item i WHERE i.category IN ('Forage', 'Mushroom') ORDER BY i.name_en`))
-      .map((r) => ({ ...r, right1: price(r.sell_price), right2: r.seasons ? (r.places ? `หาได้ ${r.places} ที่` : '') : 'ไม่ระบุฤดู', href: `#/1/item/${r.id}` })),
+      .map((r) => ({ ...r, right1: price(r.sell_price), right2: r.seasons ? '' : 'ไม่ระบุฤดู', sub: placeText(r.places), href: `#/1/item/${r.id}` })),
   },
 }
 
@@ -53,11 +58,12 @@ export function WikiList({ kind }: { kind: string }) {
       </div>
       <div style={{ padding: '6px 16px 24px' }}>
         {rows == null ? <Empty>กำลังโหลด…</Empty> : list.length === 0 ? <Empty>ไม่พบ</Empty> : list.map((r) => (
-          <a href={r.href} style={{ minHeight: 64, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+          <a href={r.href} style={{ minHeight: 64, padding: '8px 0', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
             <Pic id={r.image_id} size={40} r={9} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{r.name_en}{r.pack === 'sve' && <Sve />}</span>
               <span style={{ fontSize: 12, color: 'var(--mute)' }}>{r.name_th || 'ชื่อไทย'}</span>
+              {r.sub && <span style={{ fontSize: 12, color: 'var(--soft)', marginTop: 2, display: 'flex', alignItems: 'flex-start', gap: 4 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>{r.sub}</span>}
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 700 }}>{r.right1}</span>
