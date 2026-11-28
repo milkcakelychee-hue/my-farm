@@ -30,6 +30,13 @@ export const LISTS: Record<string, Cfg> = {
       `SELECT id, name_en, name_th, image_id, content_pack AS pack, sell_price, category FROM item WHERE category IN ('Mineral', 'Gem') ORDER BY name_en`))
       .map((r) => ({ ...r, seasons: null, right1: price(r.sell_price), right2: r.category === 'Gem' ? 'อัญมณี' : 'แร่', href: `#/1/item/${r.id}` })),
   },
+  cooking: {
+    title: 'อาหารและสูตร', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; sell_price: number | null; n: number }>(
+      `SELECT o.id, o.name_en, o.name_th, o.image_id, o.content_pack AS pack, o.sell_price, (SELECT count(*) FROM recipe_ingredient WHERE recipe_id = r.id) AS n
+       FROM recipe r JOIN item o ON o.id = r.output_item_id WHERE r.kind = 'cooking' ORDER BY o.name_en`))
+      .map((r) => ({ ...r, seasons: null, right1: price(r.sell_price), right2: `วัตถุดิบ ${r.n} อย่าง`, href: `#/1/item/${r.id}` })),
+  },
   forage: {
     title: 'ของป่า', seasons: true,
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(

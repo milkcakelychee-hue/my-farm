@@ -51,6 +51,7 @@ export function WikiItem2({ id }: { id: string }) {
   if (it && fish) return <FishView it={it} f={fish} uses={uses} />
   if (it && (it.category === 'Forage' || it.category === 'Mushroom')) return <ForageView it={it} uses={uses} />
   if (it && (it.category === 'Mineral' || it.category === 'Gem')) return <ForageView it={it} uses={uses} mineral />
+  if (it && (it.category === 'Cooking' || it.category === 'Food' || it.category === 'Food (drink)')) return <RecipeView it={it} uses={uses} />
   if (it === null || !crop) return <WikiItem id={id} />           // หมวดอื่นยังใช้หน้าเดิม
 
   // แนะนำปลูก: อันดับในกลุ่มเดียวกัน (ไม้ดอก/โตครั้งเดียว/เก็บซ้ำ) ตามช่องปลูกในฟาร์มหลัก
@@ -266,6 +267,53 @@ function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; miner
         )}
       </div>
       <Uses uses={uses} />
+    </div>
+  )
+}
+
+/* ---------- รายละเอียดสูตรอาหาร ---------- */
+/** "21 Winter, Year 1" = วันที่ออกอากาศรายการทำอาหารทางทีวี · ชื่อคน = ได้จากคนนั้น (ตามที่วิกิเขียน) */
+function unlockView(u: string | null) {
+  if (!u) return NA
+  const m = u.match(/^(\d+)\s+(Spring|Summer|Fall|Winter),\s*Year\s+(\d+)$/)
+  if (m) return <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>ทีวี (ช่องทำอาหาร)</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>วันที่ {m[1]} <SIcon s={m[2]} size={20} /> ปี {m[3]}</span></span>
+  return u
+}
+function RecipeView({ it, uses }: { it: Base; uses: Use[] | null }) {
+  const [r, setR] = useState<{ unlock: string | null; qty: number; ings: { id: string; name_en: string; name_th: string | null; image_id: string | null; qty: number }[] } | null | undefined>(undefined)
+  useEffect(() => {
+    query<{ id: string; unlock: string | null; output_qty: number }>(`SELECT id, unlock, output_qty FROM recipe WHERE output_item_id = ? AND kind = 'cooking' LIMIT 1`, [it.id]).then(async ([x]) => {
+      if (!x) return setR(null)
+      const ings = await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; qty: number }>(`SELECT i.id, i.name_en, i.name_th, i.image_id, ri.qty FROM recipe_ingredient ri JOIN item i ON i.id = ri.item_id WHERE ri.recipe_id = ? ORDER BY ri.rowid`, [x.id])
+      setR({ unlock: x.unlock, qty: x.output_qty, ings })
+    })
+  }, [it.id])
+  // ใช้ทำอะไร: อาหารที่ทำเสร็จแล้วไม่ต้องแสดงเครื่องจักร/สูตร
+  const shown = uses?.filter((u) => u.title === 'Bundle' || u.title === 'ของขวัญที่ชอบมาก') ?? null
+  return (
+    <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Head it={it} cat="อาหารและสูตร" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+        <Box label="ได้สูตรจาก"><span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>{r === undefined ? '…' : unlockView(r?.unlock ?? null)}</span></Box>
+        <Box label="ขาย"><span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span></Box>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700 }}>วัตถุดิบ</h2>
+          {r && <span style={{ fontSize: 12, color: 'var(--soft)' }}>ทำได้ {r.qty} ชิ้น</span>}
+        </div>
+        {r === undefined ? <Empty>กำลังโหลด…</Empty> : !r || r.ings.length === 0 ? <Empty>{NA}</Empty> : r.ings.map((g) => (
+          <a href={`#/1/item/${g.id}`} style={{ minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+            <Pic id={g.image_id} size={36} r={8} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span style={{ fontSize: 14, fontWeight: 700 }}>{g.name_en}</span>
+              <span style={{ fontSize: 12, color: 'var(--mute)' }}>{g.name_th || 'ชื่อไทย'}</span>
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>× {g.qty}</span>
+          </a>
+        ))}
+      </div>
+      {shown && shown.length > 0 && <Uses uses={shown} />}
     </div>
   )
 }
