@@ -10,7 +10,7 @@ export const placeText = (v: string | null) => {
   const xs = (v ?? '').split(/[|*]/).map((x) => x.replace(/^\s*(Foraging|Fishing Pole)\s*:\s*/i, '').trim()).filter(Boolean)
   return xs.length ? [...new Set(xs)].join(' · ') : ''
 }
-export type ListRow = { sub?: string; icons?: string[]; id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
+export type ListRow = { sub?: string; icons?: string[]; bday?: number | null; id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
 
 type Cfg = { title: string; seasons: boolean; load: () => Promise<ListRow[]> }
 const price = (v: number | null) => (v == null ? NA : `${n(v)}g`)
@@ -49,6 +49,12 @@ export const LISTS: Record<string, Cfg> = {
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; cost_gold: number | null; build_days: number | null; builder: string }>(
       `SELECT id, name_en, name_th, image_id, content_pack AS pack, cost_gold, build_days, builder FROM building ORDER BY builder = 'Robin' DESC, builder, rowid`))
       .map((r) => ({ ...r, seasons: null, right1: price(r.cost_gold), right2: `${r.builder} · ${r.build_days == null ? NA : r.build_days === 0 ? 'ทันที' : `${r.build_days} วัน`}`, href: `#/1/building/${r.id}` })),
+  },
+  npcs: {
+    title: 'NPC', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; birthday_season: string | null; birthday_day: number | null }>(
+      `SELECT id, name_en, name_th, image_id, content_pack AS pack, birthday_season, birthday_day FROM npc WHERE name_en NOT LIKE 'Wiki Style%' ORDER BY name_en`))
+      .map((r) => ({ ...r, seasons: null, right1: '', right2: r.birthday_day ? `วันที่ ${r.birthday_day}` : '', icons: r.birthday_season ? [r.birthday_season] : undefined, bday: r.birthday_day, href: `#/1/npc/${r.id}` })),
   },
   forage: {
     title: 'ของป่า', seasons: true,
@@ -93,7 +99,7 @@ export function WikiList({ kind }: { kind: string }) {
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 700 }}>{r.right1}</span>
-              {r.icons ? (
+              {r.icons && r.right2 ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700 }}>{r.icons.map((x) => <Pic id={`img_season_${x.toLowerCase()}`} size={18} r={4} frame={false} alt={SEASON_TH[x]} />)}{r.right2}</span> : r.icons ? (
                 <span style={{ display: 'flex', gap: 2 }} aria-label={r.icons.map((x) => SEASON_TH[x]).join(' ')}>
                   {SEASONS.filter((x) => r.icons!.includes(x)).map((x) => <Pic id={`img_season_${x.toLowerCase()}`} size={18} r={4} frame={false} alt="" />)}
                 </span>
