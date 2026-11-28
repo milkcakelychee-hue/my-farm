@@ -19,6 +19,15 @@ export const LISTS: Record<string, Cfg> = {
        FROM crop c JOIN item i ON i.id = c.item_id ORDER BY i.name_en`))
       .map((r) => ({ ...r, right1: price(r.sell_price), right2: `โต ${r.growth_days} วัน${r.regrow_days ? ' · ออกซ้ำ' : ''}`, href: `#/1/item/${r.id}` })),
   },
+  forage: {
+    title: 'ของป่า', seasons: true,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: number }>(
+      `SELECT i.id, i.name_en, i.name_th, i.image_id, i.content_pack AS pack, i.sell_price,
+        (SELECT group_concat(season, ',') FROM item_season WHERE item_id = i.id) AS seasons,
+        (SELECT count(*) FROM item_location WHERE item_id = i.id) AS places
+       FROM item i WHERE i.category IN ('Forage', 'Mushroom') ORDER BY i.name_en`))
+      .map((r) => ({ ...r, right1: price(r.sell_price), right2: r.seasons ? (r.places ? `หาได้ ${r.places} ที่` : '') : 'ไม่ระบุฤดู', href: `#/1/item/${r.id}` })),
+  },
 }
 
 export function WikiList({ kind }: { kind: string }) {
@@ -30,7 +39,7 @@ export function WikiList({ kind }: { kind: string }) {
   useEffect(() => { setRows(null); cfg?.load().then(setRows, () => setRows([])) }, [kind])
   useEffect(() => { if (s && !season) setSeason(s.date.season) }, [s?.date.season])
   if (!cfg) return null
-  const list = (rows ?? []).filter((r) => (!cfg.seasons || !season || (r.seasons ?? '').split(',').includes(season)) && `${r.name_en} ${r.name_th ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const list = (rows ?? []).filter((r) => (!cfg.seasons || !season || !r.seasons || r.seasons.split(',').includes(season)) && `${r.name_en} ${r.name_th ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
