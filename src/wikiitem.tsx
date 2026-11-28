@@ -38,17 +38,20 @@ export function WikiItem2({ id }: { id: string }) {
   const [it, setIt] = useState<Base | null | undefined>(undefined)
   const [crop, setCrop] = useState<Crop | null | undefined>(undefined)
   const [fish, setFish] = useState<Fish | null | undefined>(undefined)
+  const [machine, setMachine] = useState<boolean | undefined>(undefined)
   const [uses, setUses] = useState<Use[] | null>(null)
   useEffect(() => {
     query<Base>(`SELECT id, name_en, name_th, image_id, content_pack AS pack, category, sell_price FROM item WHERE id = ?`, [id]).then(([b]) => {
       setIt(b ?? null)
       if (b) loadUses(b).then(setUses, () => setUses([]))
     })
+    query<{ n: number }>(`SELECT count(*) AS n FROM machine WHERE id = ?`, [id]).then(([m]) => setMachine(!!m?.n))
     query<Fish>(`SELECT locations, seasons, weather, time_start, time_end, difficulty FROM fish WHERE item_id = ?`, [id]).then(([f]) => setFish(f ?? null))
     query<Crop>(`SELECT growth_days, regrow_days, (SELECT group_concat(season, ',') FROM crop_season WHERE crop_id = c.item_id) AS seasons FROM crop c WHERE item_id = ?`, [id]).then(([c]) => setCrop(c ?? null))
   }, [id])
-  if (it === undefined || crop === undefined || fish === undefined) return null
+  if (it === undefined || crop === undefined || fish === undefined || machine === undefined) return null
   if (it && fish) return <FishView it={it} f={fish} uses={uses} />
+  if (it && machine) return <MachineView it={it} />
   if (it && (it.category === 'Forage' || it.category === 'Mushroom')) return <ForageView it={it} uses={uses} />
   if (it && (it.category === 'Mineral' || it.category === 'Gem')) return <ForageView it={it} uses={uses} mineral />
   if (it && (it.category === 'Cooking' || it.category === 'Food' || it.category === 'Food (drink)')) return <RecipeView it={it} uses={uses} />
@@ -272,9 +275,12 @@ function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; miner
 }
 
 /* ---------- รายละเอียดสูตรอาหาร ---------- */
+const SKILL_TH: Record<string, string> = { Farming: 'ทักษะฟาร์ม', Fishing: 'ทักษะตกปลา', Foraging: 'ทักษะหาของป่า', Mining: 'ทักษะขุดแร่', Combat: 'ทักษะต่อสู้' }
 /** "21 Winter, Year 1" = วันที่ออกอากาศรายการทำอาหารทางทีวี · ชื่อคน = ได้จากคนนั้น (ตามที่วิกิเขียน) */
 function unlockView(u: string | null) {
   if (!u) return NA
+  const sk = u.match(/^(Farming|Fishing|Foraging|Mining|Combat) Skill Icon$/)
+  if (sk) return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Pic id={`img_skill_${sk[1].toLowerCase()}`} size={20} r={4} frame={false} />{SKILL_TH[sk[1]]}</span>
   const m = u.match(/^(\d+)\s+(Spring|Summer|Fall|Winter),\s*Year\s+(\d+)$/)
   if (m) return <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>ทีวี (ช่องทำอาหาร)</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>วันที่ {m[1]} <SIcon s={m[2]} size={20} /> ปี {m[3]}</span></span>
   return u
@@ -314,6 +320,62 @@ function RecipeView({ it, uses }: { it: Base; uses: Use[] | null }) {
         ))}
       </div>
       {shown && shown.length > 0 && <Uses uses={shown} />}
+    </div>
+  )
+}
+
+/* ---------- รายละเอียดเครื่องจักร ---------- */
+function MachineView({ it }: { it: Base }) {
+  type Rule = { in_id: string | null; in_cat: string | null; in_name: string | null; in_img: string | null; in_price: number | null; out_id: string; out_name: string; out_img: string | null; price_formula: string | null; time_minutes: number | null; input_qty: number }
+  const [d, setD] = useState<{ unlock: string | null; ings: { id: string; name_en: string; image_id: string | null; qty: number }[]; rules: Rule[] } | null>(null)
+  useEffect(() => {
+    Promise.all([
+      query<{ id: string; unlock: string | null }>(`SELECT id, unlock FROM recipe WHERE output_item_id = ? LIMIT 1`, [it.id]),
+      query<Rule>(`SELECT r.input_item_id AS in_id, r.input_category AS in_cat, i.name_en AS in_name, i.image_id AS in_img, i.sell_price AS in_price, o.id AS out_id, o.name_en AS out_name, o.image_id AS out_img, r.price_formula, r.time_minutes, r.input_qty
+        FROM processing_rule r JOIN item o ON o.id = r.output_item_id LEFT JOIN item i ON i.id = r.input_item_id WHERE r.machine_id = ? ORDER BY r.id`, [it.id]),
+    ]).then(async ([[rc], rules]) => {
+      const ings = rc ? await query<{ id: string; name_en: string; image_id: string | null; qty: number }>(`SELECT i.id, i.name_en, i.image_id, ri.qty FROM recipe_ingredient ri JOIN item i ON i.id = ri.item_id WHERE ri.recipe_id = ? ORDER BY ri.rowid`, [rc.id]) : []
+      setD({ unlock: rc?.unlock ?? null, ings, rules })
+    }, () => setD({ unlock: null, ings: [], rules: [] }))
+  }, [it.id])
+  const time = (m: number | null) => (m == null ? NA : m >= 1440 && m % 1440 === 0 ? `${m / 1440} วัน` : m >= 60 ? `${Math.round(m / 60)} ชม.` : `${m} นาที`)
+  const CAT_TH: Record<string, string> = { Fruit: 'ผลไม้ใดก็ได้', Vegetable: 'ผักใดก็ได้', Fish: 'ปลาใดก็ได้', Flower: 'ดอกไม้ใดก็ได้' }
+  return (
+    <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Head it={it} cat="เครื่องจักร" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+        <Box label="ได้สูตรจาก"><span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>{d == null ? '…' : unlockView(d.unlock)}</span></Box>
+        <Box label="แปรรูปได้"><span style={{ fontSize: 20, fontWeight: 700 }}>{d == null ? '…' : d.rules.length} <span style={{ fontSize: 13, fontWeight: 600 }}>แบบ</span></span></Box>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>วัตถุดิบที่ใช้คราฟต์</h2>
+        {d == null ? <Empty>กำลังโหลด…</Empty> : d.ings.length === 0 ? <Empty>{NA}</Empty> : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+            {d.ings.map((g) => <a href={`#/1/item/${g.id}`} style={{ minHeight: 34, padding: '4px 10px 4px 5px', borderRadius: 9, background: 'var(--fill2)', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, textDecoration: 'none', color: 'var(--ink)' }}><Pic id={g.image_id} size={22} r={5} frame={false} />{g.name_en} ×{g.qty}</a>)}
+          </div>
+        )}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>ใส่อะไร ได้อะไร</h2>
+        {d == null ? <Empty>กำลังโหลด…</Empty> : d.rules.length === 0 ? <Empty>{NA}</Empty> : d.rules.map((r) => {
+          const v = applyFormula(r.price_formula, r.in_price)
+          return (
+            <a href={`#/1/item/${r.out_id}`} style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+              <Pic id={r.in_img} size={32} r={7} />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.4" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <Pic id={r.out_img} size={32} r={7} />
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{r.out_name}</span>
+                <span style={{ fontSize: 12, color: 'var(--mute)' }}>จาก {r.in_name ?? (r.in_cat ? CAT_TH[r.in_cat] ?? r.in_cat : NA)}{r.input_qty > 1 ? ` × ${r.input_qty}` : ''}</span>
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{v != null ? `${n(v)}g` : r.price_formula && !r.in_id ? 'ตามราคาวัตถุดิบ' : NA}</span>
+                <span style={{ fontSize: 12, color: 'var(--soft)' }}>{time(r.time_minutes)}</span>
+              </span>
+            </a>
+          )
+        })}
+      </div>
     </div>
   )
 }

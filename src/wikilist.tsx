@@ -37,6 +37,13 @@ export const LISTS: Record<string, Cfg> = {
        FROM recipe r JOIN item o ON o.id = r.output_item_id WHERE r.kind = 'cooking' ORDER BY o.name_en`))
       .map((r) => ({ ...r, seasons: null, right1: price(r.sell_price), right2: `วัตถุดิบ ${r.n} อย่าง`, href: `#/1/item/${r.id}` })),
   },
+  machines: {
+    title: 'เครื่องจักร', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; n: number }>(
+      `SELECT m.id, m.name_en, COALESCE(i.name_th, m.name_th) AS name_th, COALESCE(i.image_id, m.image_id) AS image_id, COALESCE(i.content_pack, 'vanilla') AS pack,
+        (SELECT count(*) FROM processing_rule WHERE machine_id = m.id) AS n FROM machine m LEFT JOIN item i ON i.id = m.id ORDER BY m.name_en`))
+      .map((r) => ({ ...r, seasons: null, right1: `${r.n} แบบ`, right2: 'แปรรูปได้', href: `#/1/item/${r.id}` })),
+  },
   forage: {
     title: 'ของป่า', seasons: true,
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(
