@@ -253,12 +253,15 @@ function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; miner
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>หาได้ที่ไหน</h2>
-        {info == null ? <Empty>กำลังโหลด…</Empty> : info.places.length === 0 ? <Empty>{NA}</Empty> : info.places.map((p) => (
-          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{p}</span>
+        {info == null ? <Empty>กำลังโหลด…</Empty> : info.places.length === 0 ? <Empty>{NA}</Empty> : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+            {info.places.map((p) => (
+              <span style={{ minHeight: 32, padding: '5px 10px 5px 7px', borderRadius: 9, background: 'var(--fill2)', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>{p}
+              </span>
+            ))}
           </div>
-        ))}
+        )}
       </div>
       <Uses uses={uses} />
     </div>
