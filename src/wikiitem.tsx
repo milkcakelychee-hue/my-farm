@@ -49,6 +49,7 @@ export function WikiItem2({ id }: { id: string }) {
   }, [id])
   if (it === undefined || crop === undefined || fish === undefined) return null
   if (it && fish) return <FishView it={it} f={fish} uses={uses} />
+  if (it && (it.category === 'Forage' || it.category === 'Mushroom')) return <ForageView it={it} uses={uses} />
   if (it === null || !crop) return <WikiItem id={id} />           // หมวดอื่นยังใช้หน้าเดิม
 
   // แนะนำปลูก: อันดับในกลุ่มเดียวกัน (ไม้ดอก/โตครั้งเดียว/เก็บซ้ำ) ตามช่องปลูกในฟาร์มหลัก
@@ -222,6 +223,41 @@ function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
             </div>
           )
         })}
+      </div>
+      <Uses uses={uses} />
+    </div>
+  )
+}
+
+/* ---------- รายละเอียดของป่า ---------- */
+function ForageView({ it, uses }: { it: Base; uses: Use[] | null }) {
+  const [info, setInfo] = useState<{ seasons: string[]; places: string[] } | null>(null)
+  useEffect(() => {
+    Promise.all([query<{ season: string }>(`SELECT season FROM item_season WHERE item_id = ?`, [it.id]), query<{ location: string }>(`SELECT location FROM item_location WHERE item_id = ?`, [it.id])])
+      .then(([ss, ls]) => setInfo({ seasons: ss.map((x) => x.season), places: [...new Set(ls.flatMap((l) => l.location.split('*')).map((x) => x.replace(/^\s*(Foraging|Fishing Pole)\s*:\s*/i, '').trim()).filter(Boolean))] }), () => setInfo({ seasons: [], places: [] }))
+  }, [it.id])
+  const order = ['Spring', 'Summer', 'Fall', 'Winter']
+  return (
+    <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Head it={it} cat="ของป่า" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+        <Box label="ฤดู">
+          {info == null ? <span>…</span> : info.seasons.length === 0 ? <span style={{ fontSize: 14, fontWeight: 700 }}>{NA}</span> : (
+            <span style={{ display: 'flex', gap: 4, marginTop: 2 }} aria-label={info.seasons.map((x) => SEASON_TH[x]).join(' ')}>
+              {order.filter((x) => info.seasons.includes(x)).map((x) => <Pic id={`img_season_${x.toLowerCase()}`} size={24} r={5} frame={false} alt="" />)}
+            </span>
+          )}
+        </Box>
+        <Box label="ขาย"><span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span></Box>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>หาได้ที่ไหน</h2>
+        {info == null ? <Empty>กำลังโหลด…</Empty> : info.places.length === 0 ? <Empty>{NA}</Empty> : info.places.map((p) => (
+          <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{p}</span>
+          </div>
+        ))}
       </div>
       <Uses uses={uses} />
     </div>
