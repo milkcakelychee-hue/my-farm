@@ -7,7 +7,7 @@ import { Back, Empty, NA, Pic, Seg, SIcon, Sve } from './kit'
 
 type Npc = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; birthday_season: string | null; birthday_day: number | null; home: string | null }
 type Sch = { season: string | null; day_kind: string; time: number; location: string | null; location_th: string | null }
-type Gift = { item_id: string; name_en: string; image_id: string | null; taste: string }
+type Gift = { item_id: string; name_en: string; name_th: string | null; image_id: string | null; taste: string }
 const TASTES = [['love', 'รักมาก'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['hate', 'เกลียด']] as const
 
 export function WikiNpc2({ id }: { id: string }) {
@@ -21,7 +21,7 @@ export function WikiNpc2({ id }: { id: string }) {
   useEffect(() => {
     query<Npc>(`SELECT id, name_en, name_th, image_id, content_pack AS pack, birthday_season, birthday_day, home FROM npc WHERE id = ?`, [id]).then(([x]) => setP(x ?? null))
     query<Sch>(`SELECT season, day_kind, time, location, location_th FROM npc_schedule WHERE npc_id = ? ORDER BY time`, [id]).then(setSch)
-    query<Gift>(`SELECT g.item_id, i.name_en, i.image_id, g.taste FROM gift_taste g JOIN item i ON i.id = g.item_id WHERE g.npc_id = ? AND g.taste <> 'neutral' ORDER BY i.name_en`, [id]).then(setGifts, () => setGifts([]))
+    query<Gift>(`SELECT g.item_id, i.name_en, i.name_th, i.image_id, g.taste FROM gift_taste g JOIN item i ON i.id = g.item_id WHERE g.npc_id = ? AND g.taste <> 'neutral' ORDER BY i.name_en`, [id]).then(setGifts, () => setGifts([]))
     query<{ key: string; value: number }>(`SELECT key, value FROM game_constant WHERE key LIKE 'gift_%'`).then((r) => setC(Object.fromEntries(r.map((x) => [x.key, x.value]))))
   }, [id])
   if (p === undefined) return null
@@ -85,8 +85,16 @@ export function WikiNpc2({ id }: { id: string }) {
           <span>วันเกิด × {c.gift_birthday_mult ?? NA}</span>
         </div>
         {gifts == null ? <Empty>กำลังโหลด…</Empty> : list.length === 0 ? <Empty>{NA}</Empty> : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 6 }}>
-            {list.map((g) => <a href={`#/1/item/${g.item_id}`} aria-label={g.name_en} style={{ aspectRatio: '1', border: '1px solid var(--line2)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Pic id={g.image_id} size={28} r={6} frame={false} /></a>)}
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {list.map((g) => (
+              <a href={`#/1/item/${g.item_id}`} style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
+                <Pic id={g.image_id} size={32} r={7} />
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>{g.name_en}</span>
+                  <span style={{ fontSize: 12, color: 'var(--mute)' }}>{g.name_th || 'ชื่อไทย'}</span>
+                </span>
+              </a>
+            ))}
           </div>
         )}
       </div>
