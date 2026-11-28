@@ -10,7 +10,7 @@ export const placeText = (v: string | null) => {
   const xs = (v ?? '').split(/[|*]/).map((x) => x.replace(/^\s*(Foraging|Fishing Pole)\s*:\s*/i, '').trim()).filter(Boolean)
   return xs.length ? [...new Set(xs)].join(' · ') : ''
 }
-export type ListRow = { sub?: string; id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
+export type ListRow = { sub?: string; icons?: string[]; id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string | null; seasons: string | null; right1: string; right2: string; href: string }
 
 type Cfg = { title: string; seasons: boolean; load: () => Promise<ListRow[]> }
 const price = (v: number | null) => (v == null ? NA : `${n(v)}g`)
@@ -31,7 +31,7 @@ export const LISTS: Record<string, Cfg> = {
         (SELECT group_concat(season, ',') FROM item_season WHERE item_id = i.id) AS seasons,
         (SELECT group_concat(location, '|') FROM item_location WHERE item_id = i.id) AS places
        FROM item i WHERE i.category IN ('Forage', 'Mushroom') ORDER BY i.name_en`))
-      .map((r) => ({ ...r, right1: price(r.sell_price), right2: r.seasons ? '' : 'ไม่ระบุฤดู', sub: placeText(r.places), href: `#/1/item/${r.id}` })),
+      .map((r) => ({ ...r, right1: price(r.sell_price), right2: '', icons: (r.seasons ?? '').split(',').filter(Boolean), href: `#/1/item/${r.id}` })),
   },
 }
 
@@ -67,7 +67,11 @@ export function WikiList({ kind }: { kind: string }) {
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 700 }}>{r.right1}</span>
-              <span style={{ fontSize: 12, color: 'var(--soft)' }}>{r.right2}</span>
+              {r.icons ? (
+                <span style={{ display: 'flex', gap: 2 }} aria-label={r.icons.map((x) => SEASON_TH[x]).join(' ')}>
+                  {SEASONS.filter((x) => r.icons!.includes(x)).map((x) => <Pic id={`img_season_${x.toLowerCase()}`} size={18} r={4} frame={false} alt="" />)}
+                </span>
+              ) : <span style={{ fontSize: 12, color: 'var(--soft)' }}>{r.right2}</span>}
             </span>
           </a>
         ))}
