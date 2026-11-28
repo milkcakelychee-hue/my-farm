@@ -44,6 +44,12 @@ export const LISTS: Record<string, Cfg> = {
         (SELECT count(*) FROM processing_rule WHERE machine_id = m.id) AS n FROM machine m LEFT JOIN item i ON i.id = m.id ORDER BY m.name_en`))
       .map((r) => ({ ...r, seasons: null, right1: `${r.n} แบบ`, right2: 'แปรรูปได้', href: `#/1/item/${r.id}` })),
   },
+  buildings: {
+    title: 'อาคาร', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; cost_gold: number | null; build_days: number | null; builder: string }>(
+      `SELECT id, name_en, name_th, image_id, content_pack AS pack, cost_gold, build_days, builder FROM building ORDER BY builder = 'Robin' DESC, builder, rowid`))
+      .map((r) => ({ ...r, seasons: null, right1: price(r.cost_gold), right2: `${r.builder} · ${r.build_days == null ? NA : r.build_days === 0 ? 'ทันที' : `${r.build_days} วัน`}`, href: `#/1/building/${r.id}` })),
+  },
   forage: {
     title: 'ของป่า', seasons: true,
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(
