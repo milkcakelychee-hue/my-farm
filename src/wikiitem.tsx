@@ -50,6 +50,7 @@ export function WikiItem2({ id }: { id: string }) {
   if (it === undefined || crop === undefined || fish === undefined) return null
   if (it && fish) return <FishView it={it} f={fish} uses={uses} />
   if (it && (it.category === 'Forage' || it.category === 'Mushroom')) return <ForageView it={it} uses={uses} />
+  if (it && (it.category === 'Mineral' || it.category === 'Gem')) return <ForageView it={it} uses={uses} mineral />
   if (it === null || !crop) return <WikiItem id={id} />           // หมวดอื่นยังใช้หน้าเดิม
 
   // แนะนำปลูก: อันดับในกลุ่มเดียวกัน (ไม้ดอก/โตครั้งเดียว/เก็บซ้ำ) ตามช่องปลูกในฟาร์มหลัก
@@ -230,7 +231,7 @@ function FishView({ it, f, uses }: { it: Base; f: Fish; uses: Use[] | null }) {
 }
 
 /* ---------- รายละเอียดของป่า ---------- */
-function ForageView({ it, uses }: { it: Base; uses: Use[] | null }) {
+function ForageView({ it, uses, mineral }: { it: Base; uses: Use[] | null; mineral?: boolean }) {
   const [info, setInfo] = useState<{ seasons: string[]; places: string[] } | null>(null)
   useEffect(() => {
     Promise.all([query<{ season: string }>(`SELECT season FROM item_season WHERE item_id = ?`, [it.id]), query<{ location: string }>(`SELECT location FROM item_location WHERE item_id = ?`, [it.id])])
@@ -239,15 +240,15 @@ function ForageView({ it, uses }: { it: Base; uses: Use[] | null }) {
   const order = ['Spring', 'Summer', 'Fall', 'Winter']
   return (
     <div style={{ padding: '52px 16px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <Head it={it} cat="ของป่า" />
+      <Head it={it} cat={mineral ? 'แร่และอัญมณี' : 'ของป่า'} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
-        <Box label="ฤดู">
+        {mineral ? <Box label="ประเภท"><span style={{ fontSize: 16, fontWeight: 700 }}>{it.category === 'Gem' ? 'อัญมณี' : 'แร่'}</span></Box> : <Box label="ฤดู">
           {info == null ? <span>…</span> : info.seasons.length === 0 ? <span style={{ fontSize: 14, fontWeight: 700 }}>{NA}</span> : (
             <span style={{ display: 'flex', gap: 4, marginTop: 2 }} aria-label={info.seasons.map((x) => SEASON_TH[x]).join(' ')}>
               {order.filter((x) => info.seasons.includes(x)).map((x) => <Pic id={`img_season_${x.toLowerCase()}`} size={24} r={5} frame={false} alt="" />)}
             </span>
           )}
-        </Box>
+        </Box>}
         <Box label="ขาย"><span style={{ fontSize: 20, fontWeight: 700 }}>{it.sell_price == null ? NA : <>{n(it.sell_price)}<span style={{ fontSize: 13, fontWeight: 600 }}>g</span></>}</span></Box>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>

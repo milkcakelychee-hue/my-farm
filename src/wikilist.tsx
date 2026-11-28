@@ -24,6 +24,12 @@ export const LISTS: Record<string, Cfg> = {
        FROM crop c JOIN item i ON i.id = c.item_id ORDER BY i.name_en`))
       .map((r) => ({ ...r, right1: price(r.sell_price), right2: `โต ${r.growth_days} วัน${r.regrow_days ? ' · ออกซ้ำ' : ''}`, href: `#/1/item/${r.id}` })),
   },
+  minerals: {
+    title: 'แร่และอัญมณี', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; sell_price: number | null; category: string }>(
+      `SELECT id, name_en, name_th, image_id, content_pack AS pack, sell_price, category FROM item WHERE category IN ('Mineral', 'Gem') ORDER BY name_en`))
+      .map((r) => ({ ...r, seasons: null, right1: price(r.sell_price), right2: r.category === 'Gem' ? 'อัญมณี' : 'แร่', href: `#/1/item/${r.id}` })),
+  },
   forage: {
     title: 'ของป่า', seasons: true,
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(
