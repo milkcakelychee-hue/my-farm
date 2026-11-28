@@ -280,7 +280,7 @@ const SKILL_TH: Record<string, string> = { Farming: 'ทักษะฟาร์
 function unlockView(u: string | null) {
   if (!u) return NA
   const sk = u.match(/^(Farming|Fishing|Foraging|Mining|Combat) (?:Skill Icon|Level (\d+))$/)
-  if (sk) return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Pic id={`img_skill_${sk[1].toLowerCase()}`} size={20} r={4} frame={false} />{SKILL_TH[sk[1]]}{sk[2] ? ` เลเวล ${sk[2]}` : ''}</span>
+  if (sk) return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Pic id={`img_skill_${sk[1].toLowerCase()}`} size={20} r={4} frame={false} />{sk[2] ? `${SKILL_TH[sk[1]].replace('ทักษะ', '')} เลเวล ${sk[2]}` : SKILL_TH[sk[1]]}</span>
   const m = u.match(/^(\d+)\s+(Spring|Summer|Fall|Winter),\s*Year\s+(\d+)$/)
   if (m) return <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, fontWeight: 600, color: 'var(--soft)' }}>ทีวี (ช่องทำอาหาร)</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>วันที่ {m[1]} <SIcon s={m[2]} size={20} /> ปี {m[3]}</span></span>
   return u
