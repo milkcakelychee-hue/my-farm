@@ -215,6 +215,7 @@ export function App() {
   }
   else if (route.tab === 0 && sub === 'add') body = <Catch key="add"><Today /><AddTodo /></Catch>
   else if (route.tab === 0 && sub === 'add/build/review') body = <Catch key="review"><ReviewTasks /></Catch>
+  else if (route.tab === 0 && sub === 'add/cook/review') body = <Catch key="creview"><ReviewTasks kind="cook" /></Catch>
   else if (route.tab === 0 && sub === 'add/board/review') body = <Catch key="boreview"><ReviewTasks kind="board" /></Catch>
   else if (route.tab === 0 && sub === 'add/board') body = <Catch key="board"><Board /></Catch>
   else if (route.tab === 0 && sub === 'add/gift/review') body = <Catch key="greview"><ReviewTasks kind="gift" /></Catch>

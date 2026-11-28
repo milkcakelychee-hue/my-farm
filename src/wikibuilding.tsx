@@ -5,6 +5,7 @@ import { useSave } from './data/useSave'
 import { animalRows, housingCap, useCalcData } from './data/calc'
 import { HOUSE_KEYS, HOUSE_NAMES } from './data/farmdata'
 import { Back, Empty, n, NA, Pic, Sve } from './kit'
+import { buildDraft } from './buildpicker'
 
 type B = { id: string; builder: string; name_en: string; name_th: string | null; cost_gold: number | null; build_days: number | null; image_id: string | null; pack: string; size_w: number | null; size_h: number | null; upgrade_from: string | null }
 
@@ -95,6 +96,10 @@ export function WikiBuilding2({ id }: { id: string }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </a>
       )}
+
+      <button onClick={() => { buildDraft.qty = { [b.id]: 1 }; buildDraft.other = ''; location.hash = '#/0/add/build/review' }} style={{ height: 52, border: 0, borderRadius: 14, background: 'var(--accent)', color: '#FFF', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>สร้างอาคารนี้ · ลงงานหาวัตถุดิบ
+      </button>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <h2 style={{ fontSize: 17, fontWeight: 700 }}>วัตถุดิบและอัปเกรด</h2>
         {label('วัตถุดิบ')}

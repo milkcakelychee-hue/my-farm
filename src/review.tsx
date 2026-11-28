@@ -1,3 +1,4 @@
+import { query } from './data/gamedb'
 // 07 · ตรวจรายการงาน (ใช้ร่วมทุกเทมเพลต) — ติ๊กออกได้ เลือกวัน แล้วสร้างงาน
 import { useEffect, useState } from 'preact/hooks'
 import type { GameDate } from './data/save'
@@ -70,12 +71,21 @@ async function giftTasks(): Promise<DraftTask[]> {
   return giftDraft.items.map((id) => { const g = gifts.find((x) => x.item_id === id); return { key: `g:${id}`, title: `ให้ ${g?.name_en ?? id} กับ ${who}`, img: g?.image_id ?? null, sub: 'ของขวัญที่ชอบมาก', main: true, template: 'gift' } })
 }
 
-export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 'tools' | 'gift' | 'board' }) {
+export const recipeDraft = { id: '' }     // item id ของอาหารที่จะทำ
+async function recipeTasks(): Promise<DraftTask[]> {
+  const [r] = await query<{ id: string; name_en: string; image_id: string | null }>(`SELECT r.id, o.name_en, o.image_id FROM recipe r JOIN item o ON o.id = r.output_item_id WHERE r.output_item_id = ? AND r.kind = 'cooking' LIMIT 1`, [recipeDraft.id])
+  if (!r) return []
+  const ings = await query<{ id: string; name_en: string; image_id: string | null; qty: number }>(`SELECT i.id, i.name_en, i.image_id, ri.qty FROM recipe_ingredient ri JOIN item i ON i.id = ri.item_id WHERE ri.recipe_id = ? ORDER BY ri.rowid`, [r.id])
+  return [{ key: 'cook', title: `ทำ ${r.name_en}`, img: r.image_id, sub: 'ทำในครัว', main: true, template: 'cook' },
+    ...ings.map((g) => ({ key: `i:${g.id}`, title: `เก็บ ${g.name_en} × ${n(g.qty)}`, img: g.image_id, template: 'cook' }))]
+}
+
+export function ReviewTasks({ kind = 'build' }: { kind?: 'build' | 'bundle' | 'tools' | 'gift' | 'board' | 'cook' }) {
   const s = useSave()
   const [tasks, setTasks] = useState<DraftTask[] | null>(null)
   const [off, setOff] = useState<Set<string>>(new Set())
   const [due, setDue] = useState<GameDate | null | undefined>(undefined)
-  useEffect(() => { if (s) (kind === 'bundle' ? bundleTasks() : kind === 'tools' ? toolTasks(s) : kind === 'gift' ? giftTasks() : kind === 'board' ? (boardTasks() as Promise<DraftTask[]>) : buildTasks()).then(setTasks, () => setTasks([])) }, [kind, !!s])
+  useEffect(() => { if (s) (kind === 'bundle' ? bundleTasks() : kind === 'tools' ? toolTasks(s) : kind === 'gift' ? giftTasks() : kind === 'board' ? (boardTasks() as Promise<DraftTask[]>) : kind === 'cook' ? recipeTasks() : buildTasks()).then(setTasks, () => setTasks([])) }, [kind, !!s])
   if (!s) return null
   const when = due === undefined ? s.date : due
   const on = (tasks ?? []).filter((t) => !off.has(t.key))

@@ -5,6 +5,7 @@ import { useSave } from './data/useSave'
 import { applyFormula } from './data/farmdata'
 import { bestValue, freshPlan, groupOf, growDays, bonus, useCalcData, type Group } from './data/calc'
 import { Back, Empty, n, NA, Pic, SEASON_TH, SIcon, Sve, loadPlaceIcons, placeIcon } from './kit'
+import { recipeDraft } from './review'
 import { WikiItem, arr, hhmm, weatherTh, SPOTS, MAP_FILE } from './wiki'
 
 type Base = { id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; category: string | null; sell_price: number | null }
@@ -319,6 +320,10 @@ function RecipeView({ it, uses }: { it: Base; uses: Use[] | null }) {
           </a>
         ))}
       </div>
+
+      {r && r.ings.length > 0 && <button onClick={() => { recipeDraft.id = it.id; location.hash = '#/0/add/cook/review' }} style={{ height: 52, border: 0, borderRadius: 14, background: 'var(--accent)', color: '#FFF', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>ทำอาหารนี้ · ลงงานหาวัตถุดิบ
+      </button>}
       {shown && shown.length > 0 && <Uses uses={shown} />}
     </div>
   )
