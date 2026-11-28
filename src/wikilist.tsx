@@ -56,6 +56,12 @@ export const LISTS: Record<string, Cfg> = {
       `SELECT id, name_en, name_th, image_id, content_pack AS pack, birthday_season, birthday_day FROM npc WHERE name_en NOT LIKE 'Wiki Style%' ORDER BY name_en`))
       .map((r) => ({ ...r, seasons: null, right1: '', right2: r.birthday_day ? `วันที่ ${r.birthday_day}` : '', icons: r.birthday_season ? [r.birthday_season] : undefined, bday: r.birthday_day, href: `#/1/npc/${r.id}` })),
   },
+  monsters: {
+    title: 'มอนสเตอร์', seasons: false,
+    load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; hp: number | null; xp: number | null }>(
+      `SELECT id, name_en, name_th, image_id, hp, xp FROM monster WHERE name_en NOT LIKE 'Wiki Style%' ORDER BY name_en`))
+      .map((r) => ({ ...r, pack: null, seasons: null, right1: r.hp == null ? '' : `HP ${r.hp}`, right2: r.xp == null ? '' : `XP ${r.xp}`, href: `#/1/monster/${r.id}` })),
+  },
   forage: {
     title: 'ของป่า', seasons: true,
     load: async () => (await query<{ id: string; name_en: string; name_th: string | null; image_id: string | null; pack: string; seasons: string | null; sell_price: number | null; places: string | null }>(
