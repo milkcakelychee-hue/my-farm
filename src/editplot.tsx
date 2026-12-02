@@ -62,7 +62,7 @@ export function EditPlot2({ id }: { id: string }) {
         </label>
         {<>
           <Label>1. สปริงเกลอร์ · เลือกได้หลายแบบ</Label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
             {kinds.map((k) => {
               const on = sel.includes(k), v = reach(d, k, false)
               return (
@@ -74,12 +74,6 @@ export function EditPlot2({ id }: { id: string }) {
                 </button>
               )
             })}
-            <button aria-pressed={none} onClick={() => { setPicked([]); apply([]) }} style={tile(none)}>
-              {none && check}
-              <span style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg></span>
-              <span style={{ fontSize: 14, fontWeight: 700 }}>ไม่ใช้สปริงเกลอร์</span>
-              <span style={{ fontSize: 11, color: 'var(--mute)' }}>ใส่จำนวนช่องเอง</span>
-            </button>
           </div>
         </>}
 
