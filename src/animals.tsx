@@ -26,28 +26,21 @@ export function AnimalHousing2() {
         {ls.map((lvl, i) => {
           const c = capacity(d, k, lvl)
           return (
-            <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Pic id={`img_building_${HOUSE_KEYS[k][lvl - 1]}`} size={40} r={9} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 15, fontWeight: 700 }}>{HOUSE_NAMES[k][0]} หลังที่ {i + 1}</span>
-                  <span style={{ fontSize: 12, color: 'var(--mute)' }}>{c == null ? NA : `เลี้ยงได้ ${c} ตัว`}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>{HOUSE_NAMES[k][lvl - 1]}</span>
+                  <span style={{ fontSize: 12, color: 'var(--mute)' }}>หลังที่ {i + 1} · {c == null ? NA : `เลี้ยงได้ ${c} ตัว`}</span>
                 </span>
                 <button aria-label={`ลบ ${HOUSE_NAMES[k][0]} หลังที่ ${i + 1}`} onClick={() => setDel({ k, i })} style={{ height: 36, padding: '0 10px', border: 0, background: 'transparent', fontSize: 13, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบ</button>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
-                {HOUSE_NAMES[k].map((hn, j) => {
-                  const on = lvl === j + 1, cc = capacity(d, k, j + 1)
-                  return (
-                    <button aria-pressed={on} onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((j + 1) as HouseLevel) : x)))}
-                      style={{ minHeight: 84, borderRadius: 12, background: '#FFF', border: on ? '1.5px solid var(--ink)' : '1px solid var(--line2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 2px' }}>
-                      <Pic id={`img_building_${HOUSE_KEYS[k][j]}`} size={28} r={6} frame={false} />
-                      <span style={{ fontSize: 12, fontWeight: on ? 700 : 600, lineHeight: 1.2, textAlign: 'center' }}>{hn}</span>
-                      <span style={{ fontSize: 11, color: 'var(--mute)' }}>{cc == null ? NA : `${cc} ตัว`}</span>
-                    </button>
-                  )
-                })}
-              </div>
+              {lvl < 3 ? (
+                <button onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x)))} style={{ height: 44, borderRadius: 12, border: 0, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
+                  อัปเกรดเป็น <Pic id={`img_building_${HOUSE_KEYS[k][lvl as 1 | 2]}`} size={22} r={5} frame={false} /> {HOUSE_NAMES[k][lvl as 1 | 2]}
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>{capacity(d, k, lvl + 1) == null ? '' : `· ${capacity(d, k, lvl + 1)} ตัว`}</span>
+                </button>
+              ) : <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--good)', textAlign: 'center' }}>อัปเกรดสูงสุดแล้ว</span>}
             </div>
           )
         })}
