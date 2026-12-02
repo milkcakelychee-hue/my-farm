@@ -1,8 +1,8 @@
 // 22b · แก้แปลง / เพิ่มแปลง (รีดีไซน์)
 import { useState } from 'preact/hooks'
 import { updateSave, useSave } from './data/useSave'
-import type { Plot, SprinklerKind } from './data/save'
-import { reach, SPRINKLER_ITEM, useFarmData } from './data/farmdata'
+import type { Plot, PlotSprinkler } from './data/save'
+import { reach, reachAll, SPRINKLER_ITEM, useFarmData } from './data/farmdata'
 import { Back, Label, n, NA, Pic, Primary, Sheet, Stepper } from './kit'
 
 const go = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
@@ -19,7 +19,6 @@ export function EditPlot2({ id }: { id: string }) {
   const p = draft ?? orig
   const isNew = !orig.name
   const back = p.location === 'ginger_island' ? 'island' : ''
-  const r = reach(d, p.sprinkler.kind, p.sprinkler.nozzle)
   const used = p.split.flower + p.split.once + p.split.regrow
   const left = p.tiles - used
   const fit = (q: Plot): Plot => {
@@ -28,11 +27,14 @@ export function EditPlot2({ id }: { id: string }) {
     for (const k of ['regrow', 'once', 'flower'] as const) { const cut = Math.min(over, sp[k]); if (cut > 0) { sp[k] -= cut; over -= cut } }
     return { ...q, split: sp }
   }
-  const setSprinkler = (sp: Plot['sprinkler']) => {
-    const rr = reach(d, sp.kind, sp.nozzle)
-    setDraft(fit({ ...p, sprinkler: sp, tiles: rr == null ? p.tiles : rr * sp.count }))
+  const kinds = Object.keys(SPRINKLER_ITEM) as PlotSprinkler['kind'][]
+  const get = (k: PlotSprinkler['kind']) => p.sprinklers.find((x) => x.kind === k) ?? { kind: k, count: 0, nozzle: false }
+  const setSp = (k: PlotSprinkler['kind'], f: (x: PlotSprinkler) => PlotSprinkler) => {
+    const sp = [...kinds.map((kk) => (kk === k ? f(get(kk)) : get(kk)))].filter((x) => x.count > 0 || x.nozzle)
+    const rr = reachAll(d, sp)
+    setDraft(fit({ ...p, sprinklers: sp, tiles: rr == null || !sp.some((x) => x.count) ? p.tiles : rr }))
   }
-  const kinds = [...(Object.keys(SPRINKLER_ITEM) as Exclude<SprinklerKind, 'custom'>[]), 'custom' as const]
+  const active = p.sprinklers.filter((x) => x.count > 0)
   const save = () => {
     const name = p.name.trim() || `แปลง ${s.plots.filter((q) => q.location === p.location).indexOf(orig) + 1}`
     updateSave((x) => ({ ...x, plots: x.plots.map((q) => (q.id === id ? { ...p, name } : q)) })); go(back)
@@ -61,37 +63,30 @@ export function EditPlot2({ id }: { id: string }) {
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Label>สปริงเกลอร์</Label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
-            {kinds.map((k) => {
-              const on = p.sprinkler.kind === k
-              const v = k === 'custom' ? null : reach(d, k, p.sprinkler.nozzle)
-              return (
-                <button aria-pressed={on} onClick={() => setSprinkler({ ...p.sprinkler, kind: k })} style={{ minHeight: 92, borderRadius: 14, background: '#FFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '8px 2px', border: on ? '1.5px solid var(--ink)' : '1px solid var(--line2)' }}>
-                  {k === 'custom' ? <span style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg></span> : <Pic id={`img_${SPRINKLER_ITEM[k].item}`} size={32} r={7} frame={false} />}
-                  <span style={{ fontSize: 11, fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{k === 'custom' ? 'กำหนดเอง' : SPRINKLER_ITEM[k].short}</span>
-                  <span style={{ fontSize: 10, color: 'var(--mute)' }}>{k === 'custom' ? 'ใส่ช่องเอง' : v == null ? NA : `${v} ช่อง/ตัว`}</span>
-                </button>
-              )
-            })}
-          </div>
-          {p.sprinkler.kind !== 'custom' && <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>จำนวน</span>
-              <Stepper label="จำนวนสปริงเกลอร์" value={p.sprinkler.count} onChange={(v) => setSprinkler({ ...p.sprinkler, count: v })} />
-            </div>
-            <label style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Pic id="img_pressure_nozzle" size={28} r={6} frame={false} />
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>ติด Pressure Nozzle</span>
-              <input type="checkbox" checked={p.sprinkler.nozzle} onChange={() => setSprinkler({ ...p.sprinkler, nozzle: !p.sprinkler.nozzle })} style={{ width: 18, height: 18, accentColor: 'var(--ink)', margin: 0 }} />
-            </label>
-          </>}
+          {kinds.map((k) => {
+            const x = get(k), v = reach(d, k, x.nozzle)
+            return (
+              <div style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)', opacity: x.count ? 1 : 0.75 }}>
+                <Pic id={`img_${SPRINKLER_ITEM[k].item}`} size={32} r={7} />
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>{SPRINKLER_ITEM[k].short}</span>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--soft)' }}>
+                    <input type="checkbox" checked={x.nozzle} onChange={() => setSp(k, (y) => ({ ...y, nozzle: !y.nozzle }))} style={{ width: 14, height: 14, margin: 0, accentColor: 'var(--ink)' }} />
+                    Nozzle · {v == null ? NA : `${v} ช่อง/ตัว`}
+                  </label>
+                </span>
+                <Stepper label={`จำนวน ${SPRINKLER_ITEM[k].short}`} value={x.count} onChange={(c) => setSp(k, (y) => ({ ...y, count: c }))} />
+              </div>
+            )
+          })}
+          <span style={{ fontSize: 12, color: 'var(--mute)' }}>ไม่ใช้สปริงเกลอร์ ตั้งจำนวนเป็น 0 ทั้งหมด แล้วใส่ช่องปลูกเองในการ์ดด้านล่าง</span>
         </div>
 
         <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 13, color: '#BDBDBD' }}>ช่องปลูกในแปลงนี้</span>
-              {p.sprinkler.kind !== 'custom' && <span style={{ fontSize: 11, color: '#9A9A9A' }}>{p.sprinkler.count} ตัว × {r ?? '—'} ช่อง · ถ้ารดซ้อนกันแก้ได้</span>}
+              {active.length > 0 && <span style={{ fontSize: 11, color: '#9A9A9A' }}>{active.map((x) => `${x.count}×${reach(d, x.kind, x.nozzle) ?? '—'}`).join(' + ')} · ถ้ารดซ้อนกันแก้ได้</span>}
             </span>
             <div style={{ background: '#FFF', color: 'var(--ink)', borderRadius: 10 }}><Stepper label="ช่องปลูกได้จริง" value={p.tiles} onChange={(v) => setDraft(fit({ ...p, tiles: v }))} /></div>
           </div>

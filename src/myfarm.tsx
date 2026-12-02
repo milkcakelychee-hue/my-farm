@@ -7,7 +7,7 @@ import {
   HOUSE_KEYS, HOUSE_NAMES, SPRINKLER_ITEM, applyFormula, capacity, dayIndex, fmtDate, fromIndex, harvests, reach, useFarmData, SEASONS,
   type FarmData,
 } from './data/farmdata'
-import type { HouseLevel, Plot, SaveData, Season, SprinklerKind } from './data/save'
+import type { HouseLevel, Plot, SaveData, Season } from './data/save'
 import { ConfirmDelete, EmptyState, NumInput, Skeleton } from './ui'
 import { icon } from './data/icons'
 
@@ -143,10 +143,9 @@ export function StageNote({ onClose, what, stage = 3 }: { onClose: () => void; w
 }
 
 const plotSub = (d: FarmData, p: Plot) => {
-  if (p.sprinkler.kind === 'custom') return `กำหนดเอง · ${p.tiles} ช่อง`
-  const r = reach(d, p.sprinkler.kind, p.sprinkler.nozzle)
-  const nm = SPRINKLER_ITEM[p.sprinkler.kind].name + (p.sprinkler.nozzle ? ' + Nozzle' : '')
-  return `${nm} × ${p.sprinkler.count} · รด ${r == null ? NA : p.tiles + ' ช่อง'}`
+  const sp = p.sprinklers.filter((x) => x.count)
+  if (!sp.length) return `กำหนดเอง · ${p.tiles} ช่อง`
+  return sp.map((x) => `${SPRINKLER_ITEM[x.kind].short}${x.nozzle ? '+N' : ''} × ${x.count}`).join(' · ') + ` · รด ${reach(d, sp[0].kind, sp[0].nozzle) == null ? NA : p.tiles + ' ช่อง'}`
 }
 const sum = (ps: Plot[]) => ps.reduce((a, p) => ({ tiles: a.tiles + p.tiles, flower: a.flower + p.split.flower, once: a.once + p.split.once, regrow: a.regrow + p.split.regrow }), { tiles: 0, flower: 0, once: 0, regrow: 0 })
 
@@ -192,7 +191,8 @@ function Summary({ title, plots, labels }: { title: string; plots: Plot[]; label
   )
 }
 function PlotCard({ d, p }: { d: FarmData; p: Plot }) {
-  const file = p.sprinkler.kind === 'custom' ? undefined : d.img[SPRINKLER_ITEM[p.sprinkler.kind].item]
+  const k0 = p.sprinklers.find((x) => x.count)?.kind
+  const file = k0 ? d.img[SPRINKLER_ITEM[k0].item] : undefined
   return (
     <Card>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -210,7 +210,7 @@ function PlotCard({ d, p }: { d: FarmData; p: Plot }) {
 }
 function newPlot(loc: Plot['location']) {
   const id = crypto.randomUUID()
-  updateSave((s) => ({ ...s, plots: [...s.plots, { id, name: '', location: loc, sprinkler: { kind: 'quality', count: 0, nozzle: false }, tiles: 0, split: { flower: 0, once: 0, regrow: 0 } }] }))
+  updateSave((s) => ({ ...s, plots: [...s.plots, { id, name: '', location: loc, sprinklers: [], tiles: 0, split: { flower: 0, once: 0, regrow: 0 } }] }))
   go('plot/' + id)
 }
 
@@ -362,128 +362,6 @@ export function MyFarmIsland() {
 }
 
 /* ---------- 22b · แก้แปลง ---------- */
-export function EditPlot({ id }: { id: string }) {
-  const a = useAll()
-  const [draft, setDraft] = useState<Plot | null>(null)
-  const [ask, setAsk] = useState(false)
-  if (!a) return <Loading />
-  const { s, d } = a
-  const orig = s.plots.find((p) => p.id === id)
-  if (!orig) { go(); return null }
-  const p = draft ?? orig
-  const isNew = !orig.name
-  const back = p.location === 'ginger_island' ? 'island' : ''
-  const set = (f: (p: Plot) => Plot) => setDraft(f(p))
-  const r = reach(d, p.sprinkler.kind, p.sprinkler.nozzle)
-  const watered = r == null ? null : r * p.sprinkler.count
-  const used = p.split.flower + p.split.once + p.split.regrow
-  // เปลี่ยนชนิด/จำนวน → ช่องปลูกได้จริงตั้งใหม่ตามที่รดได้ และตัดส่วนที่แบ่งเกินออก
-  const setSprinkler = (sp: Plot['sprinkler']) => {
-    const rr = reach(d, sp.kind, sp.nozzle)
-    const tiles = rr == null ? p.tiles : rr * sp.count
-    setDraft(fit({ ...p, sprinkler: sp, tiles }))
-  }
-  const fit = (q: Plot): Plot => {
-    let over = q.split.flower + q.split.once + q.split.regrow - q.tiles
-    const sp = { ...q.split }
-    for (const k of ['regrow', 'once', 'flower'] as const) { const cut = Math.min(over, sp[k]); if (cut > 0) { sp[k] -= cut; over -= cut } }
-    return { ...q, split: sp }
-  }
-  const kinds: [SprinklerKind, string, string][] = [
-    ...(Object.keys(SPRINKLER_ITEM) as Exclude<SprinklerKind, 'custom'>[]).map((k): [SprinklerKind, string, string] => {
-      const v = reach(d, k, p.sprinkler.nozzle)
-      return [k, SPRINKLER_ITEM[k].short, v == null ? NA : `รด ${v} ช่อง`]
-    }),
-    ['custom', 'กำหนดเอง', 'ใส่เอง'],
-  ]
-  const row = (key: keyof Plot['split'], label: string, hint: string) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span aria-hidden="true" style={{ flex: 'none', width: 10, height: 10, borderRadius: 3, background: COL[key] }} />
-      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{label}</span>
-        <span style={{ fontSize: 12.5, color: '#6B6157', lineHeight: 1.3 }}>{hint}</span>
-      </span>
-      <Count big value={p.split[key]} max={p.split[key] + (p.tiles - used)} onChange={(v) => set((q) => ({ ...q, split: { ...q.split, [key]: v } }))} />
-    </div>
-  )
-  const save = () => { const name = p.name.trim() || `แปลง ${s.plots.filter((q) => q.location === p.location).indexOf(orig) + 1}`; updateSave((x) => ({ ...x, plots: x.plots.map((q) => (q.id === id ? { ...p, name } : q)) })); go(back) }
-  const cancel = () => { if (isNew) updateSave((x) => ({ ...x, plots: x.plots.filter((q) => q.id !== id) })); go(back) }
-  const field: S = { display: 'flex', alignItems: 'center', gap: 8, height: 52, boxSizing: 'border-box', padding: '0 16px', borderRadius: 14, background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #E8D9B5', fontSize: 16, fontWeight: 600 }
-  const locLabel = p.location === 'farm' ? 'ฟาร์มหลัก' : 'Ginger Island'
-  return (
-    <Body bottom={24}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button aria-label="กลับ" onClick={cancel} style={{ flex: 'none', width: 44, height: 44, padding: 0, border: 0, borderRadius: '50%', background: '#FFFFFF', boxShadow: '0 2px 10px rgba(90,60,20,.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{I.back}</button>
-        <h1 style={{ margin: 0, flex: 1, fontSize: 26, fontWeight: 800, lineHeight: 1.25 }}>{isNew ? 'เพิ่มแปลง' : 'แก้แปลง'}</h1>
-      </div>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#6B6157' }}>ชื่อแปลง</span>
-        <input value={p.name} placeholder="เช่น หน้าบ้าน" onInput={(e) => set((q) => ({ ...q, name: (e.target as HTMLInputElement).value }))} style={{ ...field, width: '100%', border: 0, outline: 'none', color: '#26201A', fontFamily: 'inherit' }} />
-      </label>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#6B6157' }}>สถานที่</span>
-        <button disabled={!s.ginger_island} onClick={() => set((q) => ({ ...q, location: q.location === 'farm' ? 'ginger_island' : 'farm' }))} style={{ ...field, border: 0, color: '#26201A', width: '100%' }}>
-          <span style={{ height: 28, padding: '0 10px 0 8px', display: 'inline-flex', alignItems: 'center', gap: 4, borderRadius: 8, background: '#E6E0FB', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{I.pin}{locLabel}</span>
-          <span style={{ flex: 1 }} />
-          {s.ginger_island && I.chev()}
-        </button>
-      </div>
-      <Head title="สปริงเกอร์ที่ใช้" note="เลือก 1 แบบ" />
-      <div style={{ display: 'flex', gap: 8 }}>
-        {kinds.map(([k, l, sub]) => (
-          <Pick label={l} sub={sub} h={96} on={p.sprinkler.kind === k} file={k === 'custom' ? undefined : d.img[SPRINKLER_ITEM[k as 'basic'].item]}
-            onClick={() => setSprinkler({ ...p.sprinkler, kind: k })} />
-        ))}
-      </div>
-      <Card gap={12}>
-        {p.sprinkler.kind !== 'custom' && (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 15, fontWeight: 700 }}>จำนวนสปริงเกอร์</span>
-                <span style={{ fontSize: 12.5, color: '#6B6157' }}>{SPRINKLER_ITEM[p.sprinkler.kind].name}</span>
-              </div>
-              <Count big font={22} value={p.sprinkler.count} onChange={(v) => setSprinkler({ ...p.sprinkler, count: v })} />
-            </div>
-            <button aria-pressed={p.sprinkler.nozzle} onClick={() => setSprinkler({ ...p.sprinkler, nozzle: !p.sprinkler.nozzle })} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, padding: '0 12px', border: 0, borderRadius: 14, color: '#26201A', textAlign: 'left', ...(p.sprinkler.nozzle ? { background: BRAND160 } : { background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #E8D9B5' }) }}>
-              <Slot size={28} r={7} file={d.img.pressure_nozzle} on={p.sprinkler.nozzle} />
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>ติด Pressure Nozzle</span>
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.sprinkler.nozzle ? 'ติดแล้ว' : 'ไม่ติด'}</span>
-            </button>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 12, borderRadius: 16, background: '#FAF6EE' }}>
-              <span style={{ fontSize: 12, color: '#6B6157' }}>รดได้รวม</span>
-              <span style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.2 }}>{watered == null ? NA : `${n(watered)} ช่อง`}</span>
-              <span style={{ fontSize: 12.5, color: '#6B6157', lineHeight: 1.4 }}>{p.sprinkler.count} อัน × {r ?? '—'} ช่อง · ถ้าวางรดซ้อนกัน ช่องจริงจะน้อยกว่านี้ แก้เองได้ด้านล่าง</span>
-            </div>
-          </>
-        )}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>ช่องปลูกได้จริง</span>
-          <Count big value={p.tiles} onChange={(v) => setDraft(fit({ ...p, tiles: v }))} />
-        </div>
-      </Card>
-      <Head title="แบ่งช่องตามชนิดพืช" note="แผนการปลูก" />
-      <Card gap={14}>
-        <Bar split={p.split} total={p.tiles} h={16} />
-        <span style={{ fontSize: 13, color: '#6B6157' }}>แบ่งแล้ว <b style={{ color: '#26201A' }}>{used} / {p.tiles}</b> ช่อง · {used === p.tiles ? 'ครบพอดี' : `เหลือ ${p.tiles - used} ช่อง`}</span>
-        {p.location === 'farm' && row('flower', 'ไม้ดอก', 'เช่น Sunflower, Fairy Rose')}
-        {row('once', 'โตครั้งเดียว', 'เก็บแล้วต้องปลูกใหม่')}
-        {row('regrow', 'เก็บซ้ำได้', 'เช่น Corn, Strawberry')}
-      </Card>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
-        <button onClick={save} style={{ width: '100%', height: 52, border: 0, borderRadius: 26, background: BRAND100, boxShadow: '0 3px 0 #D9961E', color: '#26201A', fontSize: 16, fontWeight: 800 }}>บันทึกแปลง</button>
-        <button onClick={() => (isNew ? cancel() : setAsk(true))} style={{ height: 48, border: 0, background: 'none', color: '#A63D2A', fontSize: 14, fontWeight: 700 }}>{isNew ? 'ยกเลิก' : 'ลบแปลงนี้'}</button>
-      </div>
-      {ask && (
-        <Overlay>
-          <ConfirmDelete title={`ลบแปลง "${orig.name}"?`} body="ช่องปลูกของแปลงนี้จะหายจากยอดรวม ลบแล้วกู้คืนไม่ได้" onCancel={() => setAsk(false)}
-            onConfirm={() => { updateSave((x) => ({ ...x, plots: x.plots.filter((q) => q.id !== id) })); go(back) }} />
-        </Overlay>
-      )}
-    </Body>
-  )
-}
-
 /* ---------- 22c · คอกสัตว์ ---------- */
 export function AnimalHousing() {
   const a = useAll()

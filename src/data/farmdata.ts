@@ -60,6 +60,12 @@ export function reach(d: FarmData, kind: SprinklerKind, nozzle: boolean): number
   return d.c[k] ?? null
 }
 
+/** ช่องที่รดได้รวมทุกแบบในแปลง (null = ฐานข้อมูลไม่มีค่าของบางแบบ) */
+export function reachAll(d: FarmData, sp: { kind: Exclude<SprinklerKind, 'custom'>; count: number; nozzle: boolean }[]): number | null {
+  let t = 0
+  for (const x of sp) { if (!x.count) continue; const r = reach(d, x.kind, x.nozzle); if (r == null) return null; t += r * x.count }
+  return t
+}
 export const HOUSE_KEYS = { coop: ['coop', 'big_coop', 'deluxe_coop'], barn: ['barn', 'big_barn', 'deluxe_barn'] } as const
 export const HOUSE_NAMES = { coop: ['Coop', 'Big Coop', 'Deluxe Coop'], barn: ['Barn', 'Big Barn', 'Deluxe Barn'] } as const
 export const capacity = (d: FarmData, kind: 'coop' | 'barn', level: number): number | null => d.c[`${HOUSE_KEYS[kind][level - 1]}_capacity`] ?? null

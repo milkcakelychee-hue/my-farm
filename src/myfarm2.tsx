@@ -1,17 +1,17 @@
 // 22 · My Farm หน้าหลัก (รีดีไซน์)
 import { updateSave, useSave } from './data/useSave'
 import type { Plot, SaveData } from './data/save'
-import { capacity, dayIndex, fromIndex, harvests, HOUSE_KEYS, HOUSE_NAMES, reach, SPRINKLER_ITEM, useFarmData, type FarmData } from './data/farmdata'
+import { capacity, dayIndex, fromIndex, harvests, HOUSE_KEYS, HOUSE_NAMES, reachAll, SPRINKLER_ITEM, useFarmData, type FarmData } from './data/farmdata'
 import { Chev, n, NA, Pic, Seg, SIcon, Stepper } from './kit'
 
 const go = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 const sum = (ps: Plot[]) => ps.reduce((a, p) => ({ tiles: a.tiles + p.tiles, flower: a.flower + p.split.flower, once: a.once + p.split.once, regrow: a.regrow + p.split.regrow }), { tiles: 0, flower: 0, once: 0, regrow: 0 })
 function newPlot(loc: Plot['location']) {
   const id = crypto.randomUUID()
-  updateSave((s) => ({ ...s, plots: [...s.plots, { id, name: '', location: loc, sprinkler: { kind: 'quality', count: 0, nozzle: false }, tiles: 0, split: { flower: 0, once: 0, regrow: 0 } }] }))
+  updateSave((s) => ({ ...s, plots: [...s.plots, { id, name: '', location: loc, sprinklers: [], tiles: 0, split: { flower: 0, once: 0, regrow: 0 } }] }))
   go('plot/' + id)
 }
-const sprImg = (p: Plot) => (p.sprinkler.kind === 'custom' ? null : `img_${SPRINKLER_ITEM[p.sprinkler.kind].item}`)
+const sprImgs = (p: Plot) => p.sprinklers.filter((x) => x.count).map((x) => `img_${SPRINKLER_ITEM[x.kind].item}`)
 
 export function MyFarm2() {
   const s = useSave()
@@ -60,13 +60,14 @@ export function MyFarm2() {
         <H2 right={<button onClick={() => newPlot(here)} style={{ height: 32, border: 0, background: 'transparent', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>+ เพิ่มแปลงใหม่</button>}>แปลงปลูก</H2>
         {plots.length === 0 && <span style={{ fontSize: 14, color: 'var(--mute)', padding: '10px 0' }}>ยังไม่มีแปลง · กด "+ เพิ่มแปลงใหม่"</span>}
         {plots.map((p) => {
-          const r = p.sprinkler.kind === 'custom' ? null : reach(d, p.sprinkler.kind, p.sprinkler.nozzle)
+          const imgs = sprImgs(p)
+          const r = imgs.length ? reachAll(d, p.sprinklers) : 0
           return (
             <a href={`#/2/plot/${p.id}`} style={{ minHeight: 64, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)', padding: '6px 0' }}>
-              <Pic id={sprImg(p)} size={36} r={8} />
+              <span style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}><Pic id={imgs[0] ?? null} size={36} r={8} />{imgs.length > 1 && <span style={{ position: 'absolute', right: -4, bottom: -4, minWidth: 16, height: 16, borderRadius: 8, background: 'var(--ink)', color: '#FFF', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>+{imgs.length - 1}</span>}</span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{p.name || 'แปลงไม่มีชื่อ'}</span>
-                <span style={{ fontSize: 12, color: 'var(--mute)' }}>ไม้ดอก {p.split.flower} · โตครั้งเดียว {p.split.once} · เก็บซ้ำ {p.split.regrow}{p.sprinkler.kind !== 'custom' && r == null ? ` · ${NA}` : ''}</span>
+                <span style={{ fontSize: 12, color: 'var(--mute)' }}>ไม้ดอก {p.split.flower} · โตครั้งเดียว {p.split.once} · เก็บซ้ำ {p.split.regrow}{r == null ? ` · ${NA}` : ''}</span>
               </span>
               <span style={{ fontSize: 16, fontWeight: 700 }}>{n(p.tiles)}</span>
               <Chev />

@@ -2,7 +2,7 @@
 // เนื้อหาตามสเปกข้อ 5: แอปจด "ความจุ" ไม่ใช่ log
 import { createStore, get, set, del, keys } from 'idb-keyval'
 
-export const SAVE_SCHEMA_VERSION = 5
+export const SAVE_SCHEMA_VERSION = 6
 export const MAX_SAVES = 3
 export type Season = 'Spring' | 'Summer' | 'Fall' | 'Winter'
 export type SprinklerKind = 'basic' | 'quality' | 'iridium' | 'custom'
@@ -10,11 +10,12 @@ export type SkillName = 'Farming' | 'Fishing' | 'Foraging' | 'Mining'
 export type GameDate = { season: Season; day: number; year: number }
 export type HouseLevel = 1 | 2 | 3                // 1 = Coop/Barn, 2 = Big, 3 = Deluxe
 
+export type PlotSprinkler = { kind: Exclude<SprinklerKind, 'custom'>; count: number; nozzle: boolean }
 export interface Plot {
   id: string
   name: string                                   // ผู้ใช้ตั้งเองตอนเพิ่มแปลง
   location: 'farm' | 'ginger_island'
-  sprinkler: { kind: SprinklerKind; count: number; nozzle: boolean }
+  sprinklers: PlotSprinkler[]                    // หลายแบบในแปลงเดียวได้ · ว่าง = กำหนดช่องเอง
   tiles: number                                  // ช่องปลูกได้จริง (เริ่มจากจำนวน × ช่องที่รดได้ แก้เองได้)
   split: { flower: number; once: number; regrow: number } // ส่วนที่เหลือ = ช่องว่าง
 }
@@ -107,5 +108,6 @@ export function migrateSave(s: any, from: number): SaveData {
   }
   if (from < 4) o = { ...o, bundle_done: o.bundle_done ?? [] }
   if (from < 5) o = { ...o, tool_levels: o.tool_levels ?? {} }
+  if (from < 6) o = { ...o, plots: (o.plots ?? []).map(({ sprinkler, ...p }: any) => ({ ...p, sprinklers: p.sprinklers ?? (!sprinkler || sprinkler.kind === 'custom' ? [] : [{ kind: sprinkler.kind, count: sprinkler.count ?? 0, nozzle: !!sprinkler.nozzle }]) })) }
   return { ...o, schema_version: SAVE_SCHEMA_VERSION }
 }
