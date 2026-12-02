@@ -1,4 +1,4 @@
-// 22b · แก้แปลง / เพิ่มแปลง — ทีละขั้น: เลือกสปริงเกลอร์ → จำนวน → แบ่งปลูก
+// 22b · แก้แปลง / เพิ่มแปลง — หน้าเดียว: สปริงเกลอร์ → จำนวน → แบ่งปลูก
 import { useState } from 'preact/hooks'
 import { updateSave, useSave } from './data/useSave'
 import type { Plot, PlotSprinkler } from './data/save'
@@ -7,14 +7,12 @@ import { Back, Label, n, NA, Pic, Primary, Sheet, Stepper } from './kit'
 
 const go = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 type K = PlotSprinkler['kind']
-const STEPS = ['เลือกสปริงเกลอร์', 'จำนวน', 'แบ่งปลูก']
 
 export function EditPlot2({ id }: { id: string }) {
   const s = useSave()
   const d = useFarmData()
   const [draft, setDraft] = useState<Plot | null>(null)
   const [picked, setPicked] = useState<K[] | null>(null)       // ขั้น 1: แบบที่เลือก ([] = ไม่ใช้สปริงเกลอร์)
-  const [step, setStep] = useState(0)
   const [ask, setAsk] = useState(false)
   if (!s || !d) return null
   if (d instanceof Error) throw d
@@ -47,7 +45,6 @@ export function EditPlot2({ id }: { id: string }) {
     updateSave((x) => ({ ...x, plots: x.plots.map((q) => (q.id === id ? { ...p, name, sprinklers: p.sprinklers.filter((y) => y.count > 0) } : q)) })); go(back)
   }
   const cancel = () => { if (isNew) updateSave((x) => ({ ...x, plots: x.plots.filter((q) => q.id !== id) })); go(back) }
-  const canNext = step === 0 ? sel.length > 0 || none : step === 1 ? p.tiles > 0 : true
   const rows = ([['flower', 'ไม้ดอก'], ['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำ']] as const).filter(([k]) => k !== 'flower' || p.location === 'farm')
   const tile = (on: boolean) => ({ minHeight: 104, borderRadius: 14, background: '#FFF', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: 4, padding: '8px 2px', border: on ? '1.5px solid var(--ink)' : '1px solid var(--line2)', position: 'relative' as const })
   const check = <span style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, background: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg></span>
@@ -55,20 +52,12 @@ export function EditPlot2({ id }: { id: string }) {
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Back title={isNew ? 'เพิ่มแปลง' : 'แก้แปลง'} onBack={() => (step ? setStep(step - 1) : cancel())} right={!isNew && <button onClick={() => setAsk(true)} style={{ height: 40, padding: '0 10px', border: 0, background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบแปลง</button>} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 6 }}>
-          {STEPS.map((t, i) => (
-            <button onClick={() => (i <= step || canNext) && setStep(i)} style={{ border: 0, background: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-              <span style={{ width: '100%', height: 4, borderRadius: 2, background: i <= step ? 'var(--accent)' : 'var(--line2)' }} />
-              <span style={{ fontSize: 12, fontWeight: i === step ? 700 : 500, color: i === step ? 'var(--ink)' : 'var(--mute)' }}>{i + 1}. {t}</span>
-            </button>
-          ))}
-        </div>
+        <Back title={isNew ? 'เพิ่มแปลง' : 'แก้แปลง'} onBack={cancel} right={!isNew && <button onClick={() => setAsk(true)} style={{ height: 40, padding: '0 10px', border: 0, background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบแปลง</button>} />
       </div>
 
-      <div style={{ flex: 1, padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {step === 0 && <>
-          <Label>เลือกได้หลายแบบ</Label>
+      <div style={{ flex: 1, padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {<>
+          <Label>1. สปริงเกลอร์ · เลือกได้หลายแบบ</Label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
             {kinds.map((k) => {
               const on = sel.includes(k), v = reach(d, k, false)
@@ -90,7 +79,8 @@ export function EditPlot2({ id }: { id: string }) {
           </div>
         </>}
 
-        {step === 1 && <>
+        {(sel.length > 0 || none) && <>
+          <Label>2. จำนวน</Label>
           {sel.length === 0 ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 52 }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>จำนวนช่องปลูก</span>
@@ -126,9 +116,9 @@ export function EditPlot2({ id }: { id: string }) {
           </>}
         </>}
 
-        {step === 2 && <>
+        {p.tiles > 0 && <>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <Label>ชื่อแปลง</Label>
+            <Label>3. ชื่อแปลงและแบ่งปลูก</Label>
             <input value={p.name} placeholder="เช่น หน้าบ้าน" onInput={(e) => setDraft({ ...p, name: (e.target as HTMLInputElement).value })} style={{ height: 48, border: '1px solid var(--line2)', borderRadius: 12, padding: '0 14px', fontSize: 16, outline: 'none' }} />
           </label>
           {s.ginger_island && (
@@ -154,9 +144,7 @@ export function EditPlot2({ id }: { id: string }) {
       </div>
 
       <div style={{ position: 'sticky', bottom: 0, background: '#FFF', padding: '12px 16px 16px', borderTop: '1px solid var(--line)' }}>
-        {step < 2
-          ? <Primary onClick={canNext ? () => setStep(step + 1) : undefined} style={{ width: '100%', opacity: canNext ? 1 : 0.4 }}>ถัดไป: {STEPS[step + 1]}</Primary>
-          : <Primary onClick={save} style={{ width: '100%' }}>บันทึกแปลง</Primary>}
+        <Primary onClick={p.tiles > 0 ? save : undefined} style={{ width: '100%', opacity: p.tiles > 0 ? 1 : 0.4 }}>บันทึกแปลง</Primary>
       </div>
       {ask && (
         <Sheet title={`ลบ "${orig.name}"?`} onClose={() => setAsk(false)}>
