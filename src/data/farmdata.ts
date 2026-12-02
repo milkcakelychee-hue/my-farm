@@ -11,7 +11,7 @@ export type FarmData = {
   c: Record<string, number>                      // game_constant
   img: Record<string, string>                     // item id -> ไฟล์รูปใน public/img
   buildings: Building[]
-  keg: { name_en: string; qty: number }[]         // วัตถุดิบสร้าง Keg 1 ตัว
+  keg: { name_en: string; qty: number; image_id: string | null }[]         // วัตถุดิบสร้าง Keg 1 ตัว
   ancient: { name_en: string; name_th: string | null; growth_days: number; regrow_days: number | null; min_harvest: number; sell_price: number | null; seasons: number } | null
   wine: { time_minutes: number | null; price_formula: string | null; input_qty: number; output_name: string } | null
 }
@@ -26,7 +26,7 @@ async function load(): Promise<FarmData> {
     query<Omit<Building, 'materials'>>(`SELECT id, builder, name_en, name_th, cost_gold FROM building
       WHERE id NOT IN ('coop','big_coop','deluxe_coop','barn','big_barn','deluxe_barn') ORDER BY builder = 'Robin' DESC, builder, rowid`),
     query<{ building_id: string; name_en: string; qty: number }>('SELECT bm.building_id, i.name_en, bm.qty FROM building_material bm JOIN item i ON i.id = bm.item_id ORDER BY bm.rowid'),
-    query<{ name_en: string; qty: number }>(`SELECT i.name_en, ri.qty FROM recipe_ingredient ri JOIN item i ON i.id = ri.item_id WHERE ri.recipe_id = 'keg' ORDER BY ri.rowid`),
+    query<{ name_en: string; qty: number; image_id: string | null }>(`SELECT i.name_en, ri.qty, i.image_id FROM recipe_ingredient ri JOIN item i ON i.id = ri.item_id WHERE ri.recipe_id = 'keg' ORDER BY ri.rowid`),
     query<NonNullable<FarmData['ancient']>>(`SELECT i.name_en, i.name_th, c.growth_days, c.regrow_days, c.min_harvest, i.sell_price,
       (SELECT count(*) FROM crop_season WHERE crop_id = c.item_id) AS seasons FROM crop c JOIN item i ON i.id = c.item_id WHERE c.item_id = 'ancient_fruit'`),
     query<NonNullable<FarmData['wine']>>(`SELECT r.time_minutes, r.price_formula, r.input_qty, o.name_en AS output_name FROM processing_rule r JOIN item o ON o.id = r.output_item_id
