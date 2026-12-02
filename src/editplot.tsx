@@ -56,6 +56,10 @@ export function EditPlot2({ id }: { id: string }) {
       </div>
 
       <div style={{ flex: 1, padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Label>ชื่อแปลง</Label>
+          <input value={p.name} placeholder="เช่น หน้าบ้าน" onInput={(e) => setDraft({ ...p, name: (e.target as HTMLInputElement).value })} style={{ height: 48, border: '1px solid var(--line2)', borderRadius: 12, padding: '0 14px', fontSize: 16, outline: 'none' }} />
+        </label>
         {<>
           <Label>1. สปริงเกลอร์ · เลือกได้หลายแบบ</Label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
@@ -117,10 +121,6 @@ export function EditPlot2({ id }: { id: string }) {
         </>}
 
         {p.tiles > 0 && <>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <Label>3. ชื่อแปลงและแบ่งปลูก</Label>
-            <input value={p.name} placeholder="เช่น หน้าบ้าน" onInput={(e) => setDraft({ ...p, name: (e.target as HTMLInputElement).value })} style={{ height: 48, border: '1px solid var(--line2)', borderRadius: 12, padding: '0 14px', fontSize: 16, outline: 'none' }} />
-          </label>
           {s.ginger_island && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
               {([['farm', 'ฟาร์มหลัก'], ['ginger_island', 'Ginger Island']] as const).map(([v, l]) => (
@@ -129,7 +129,7 @@ export function EditPlot2({ id }: { id: string }) {
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <Label right={<span style={{ fontSize: 12, fontWeight: 700, color: left > 0 ? 'var(--accent-ink)' : 'var(--good)' }}>{left > 0 ? `เหลือ ${n(left)} จาก ${n(p.tiles)} ช่อง` : `แบ่งครบ ${n(p.tiles)} ช่อง`}</span>}>แบ่งปลูก</Label>
+            <Label right={<span style={{ fontSize: 12, fontWeight: 700, color: left > 0 ? 'var(--accent-ink)' : 'var(--good)' }}>{left > 0 ? `เหลือ ${n(left)} จาก ${n(p.tiles)} ช่อง` : `แบ่งครบ ${n(p.tiles)} ช่อง`}</span>}>3. แบ่งปลูก</Label>
             {rows.map(([k, l]) => (
               <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--line)', gap: 8 }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{l}</span>
