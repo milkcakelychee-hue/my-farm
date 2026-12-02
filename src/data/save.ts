@@ -2,7 +2,7 @@
 // เนื้อหาตามสเปกข้อ 5: แอปจด "ความจุ" ไม่ใช่ log
 import { createStore, get, set, del, keys } from 'idb-keyval'
 
-export const SAVE_SCHEMA_VERSION = 6
+export const SAVE_SCHEMA_VERSION = 7
 export const MAX_SAVES = 3
 export type Season = 'Spring' | 'Summer' | 'Fall' | 'Winter'
 export type SprinklerKind = 'basic' | 'quality' | 'iridium' | 'custom'
@@ -39,6 +39,7 @@ export interface SaveData {
   machines: { keg: number; preserves_jar: number }
   greenhouse: { crop_id: 'ancient_fruit'; planted: GameDate | null; plants: number }
   animal_housing: { coop: HouseLevel[]; barn: HouseLevel[] }  // หนึ่งตัวเลขต่อหนึ่งหลัง = ขั้นของหลังนั้น
+  house_animals: { coop: Record<string, number>[]; barn: Record<string, number>[] }  // ตรงกับ animal_housing ทีละหลัง: animal.id -> จำนวนตัว
   buildings: Record<string, number>                // building.id -> จำนวนที่สร้างแล้ว (ไม่รวม Coop/Barn)
   skills: { levels: Record<SkillName, number>; professions: string[] }   // professions = profession.id ที่เลือก
   calc?: { fertilizer?: string }                  // ปุ๋ยที่ใช้คำนวณ (item id)
@@ -58,7 +59,7 @@ export function newSave(id: string, name: string, date: SaveData['date']): SaveD
   const now = new Date().toISOString()
   return {
     schema_version: SAVE_SCHEMA_VERSION, id, name, date, plots: [], machines: { keg: 0, preserves_jar: 0 },
-    greenhouse: { crop_id: 'ancient_fruit', planted: null, plants: 0 }, animal_housing: { coop: [], barn: [] }, buildings: {},
+    greenhouse: { crop_id: 'ancient_fruit', planted: null, plants: 0 }, animal_housing: { coop: [], barn: [] }, house_animals: { coop: [], barn: [] }, buildings: {},
     skills: { levels: { Farming: 0, Fishing: 0, Foraging: 0, Mining: 0 }, professions: [] }, ginger_island: false, todos: [], bundle_done: [], tool_levels: {},
     last_backup_at: null, created_at: now, updated_at: now,
   }
@@ -109,5 +110,6 @@ export function migrateSave(s: any, from: number): SaveData {
   if (from < 4) o = { ...o, bundle_done: o.bundle_done ?? [] }
   if (from < 5) o = { ...o, tool_levels: o.tool_levels ?? {} }
   if (from < 6) o = { ...o, plots: (o.plots ?? []).map(({ sprinkler, ...p }: any) => ({ ...p, sprinklers: p.sprinklers ?? (!sprinkler || sprinkler.kind === 'custom' ? [] : [{ kind: sprinkler.kind, count: sprinkler.count ?? 0, nozzle: !!sprinkler.nozzle }]) })) }
+  if (from < 7) o = { ...o, house_animals: o.house_animals ?? { coop: (o.animal_housing?.coop ?? []).map(() => ({})), barn: (o.animal_housing?.barn ?? []).map(() => ({})) } }
   return { ...o, schema_version: SAVE_SCHEMA_VERSION }
 }

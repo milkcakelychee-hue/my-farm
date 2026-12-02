@@ -1,21 +1,37 @@
 // 22c · บ้านสัตว์ (รีดีไซน์) — การ์ดแยกทีละหลัง · เลือกขั้นของแต่ละหลัง ระบบคิดจำนวนตัวให้
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
+import { query } from './data/gamedb'
 import { updateSave, useSave } from './data/useSave'
 import type { HouseLevel } from './data/save'
 import { capacity, HOUSE_KEYS, HOUSE_NAMES, useFarmData } from './data/farmdata'
-import { Back, Label, NA, Pic, Primary, Sheet } from './kit'
+import { Back, Label, NA, Pic, Primary, Sheet, Stepper } from './kit'
 
 type K = 'coop' | 'barn'
 const WHO: Record<K, string> = { coop: 'ไก่ · เป็ด · กระต่าย', barn: 'วัว · แพะ · แกะ · หมู' }
+
+type Animal = { id: string; name_en: string; name_th: string | null; building: string; building_level: number | null; image_id: string | null }
+let cache: Animal[] | null = null
+const loadAnimals = async () => (cache ??= await query<Animal>(`SELECT id, name_en, name_th, building, building_level, image_id FROM animal WHERE building IN ('Coop','Barn') ORDER BY building_level, price IS NULL, price`))
 
 export function AnimalHousing2() {
   const s = useSave()
   const d = useFarmData()
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
+  const [animals, setAnimals] = useState<Animal[]>(cache ?? [])
+  useEffect(() => { loadAnimals().then(setAnimals, () => {}) }, [])
   if (!s || !d) return null
   if (d instanceof Error) throw d
   const total = (k: K) => s.animal_housing[k].reduce<number | null>((a, l) => { const c = capacity(d, k, l); return a == null || c == null ? null : a + c }, 0)
   const setL = (k: K, f: (ls: HouseLevel[]) => HouseLevel[]) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: f(x.animal_housing[k]) } }))
+  const ha = (k: K, i: number) => s.house_animals?.[k]?.[i] ?? {}
+  const setA = (k: K, i: number, id: string, v: number) => updateSave((x) => {
+    const arr = x.animal_housing[k].map((_, m) => ({ ...(x.house_animals?.[k]?.[m] ?? {}) }))
+    arr[i][id] = v
+    return { ...x, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: arr } }
+  })
+  const add = (k: K) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: [...x.animal_housing[k], 1] }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: [...x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}), {}] } }))
+  const remove = (k: K, i: number) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: x.animal_housing[k].filter((_, m) => m !== i) }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}).filter((_, m) => m !== i) } }))
+  const raised = (k: K) => s.animal_housing[k].reduce((a, _, i) => a + Object.values(ha(k, i)).reduce((p, q) => p + q, 0), 0)
   const tc = total('coop'), tb = total('barn')
 
   const section = (k: K) => {
@@ -35,6 +51,25 @@ export function AnimalHousing2() {
                 </span>
                 <button aria-label={`ลบ ${HOUSE_NAMES[k][0]} หลังที่ ${i + 1}`} onClick={() => setDel({ k, i })} style={{ height: 36, padding: '0 10px', border: 0, background: 'transparent', fontSize: 13, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบ</button>
               </div>
+              {(() => {
+                const mine = ha(k, i), used = Object.values(mine).reduce((p, q) => p + q, 0)
+                const ok = animals.filter((a) => a.building.toLowerCase() === k && (a.building_level ?? 1) <= lvl)
+                const next = animals.filter((a) => a.building.toLowerCase() === k && (a.building_level ?? 1) > lvl)
+                return <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: c != null && used >= c ? 'var(--good)' : 'var(--mute)' }}><span>สัตว์ในหลังนี้</span><span>{used} / {c ?? '—'} ตัว</span></div>
+                  {ok.map((a) => (
+                    <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--line)' }}>
+                      <Pic id={a.image_id} size={32} r={7} />
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: 14, fontWeight: 700 }}>{a.name_en}</span>
+                        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{a.name_th || 'ชื่อไทย'}</span>
+                      </span>
+                      <Stepper label={a.name_en} value={mine[a.id] ?? 0} max={(mine[a.id] ?? 0) + Math.max(0, (c ?? 0) - used)} onChange={(v) => setA(k, i, a.id, v)} />
+                    </div>
+                  ))}
+                  {lvl < 3 && next.length > 0 && <span style={{ fontSize: 11, color: 'var(--mute)' }}>อัปเกรดแล้วเลี้ยงเพิ่มได้: {next.map((a) => a.name_en).join(' · ')}</span>}
+                </>
+              })()}
               {lvl < 3 ? (
                 <button onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x)))} style={{ height: 44, borderRadius: 12, border: 0, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
                   อัปเกรดเป็น <Pic id={`img_building_${HOUSE_KEYS[k][lvl as 1 | 2]}`} size={22} r={5} frame={false} /> {HOUSE_NAMES[k][lvl as 1 | 2]}
@@ -44,7 +79,7 @@ export function AnimalHousing2() {
             </div>
           )
         })}
-        <button onClick={() => setL(k, (xs) => [...xs, 1])} style={{ height: 48, borderRadius: 14, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 14, fontWeight: 700 }}>+ เพิ่ม {HOUSE_NAMES[k][0]}</button>
+        <button onClick={() => add(k)} style={{ height: 48, borderRadius: 14, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 14, fontWeight: 700 }}>+ เพิ่ม {HOUSE_NAMES[k][0]}</button>
       </div>
     )
   }
@@ -60,7 +95,7 @@ export function AnimalHousing2() {
             {([['coop', tc], ['barn', tb]] as const).map(([k, v]) => (
               <div style={{ background: 'rgba(255,255,255,.1)', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 20, fontWeight: 700 }}>{v ?? '—'}</span>
-                <span style={{ fontSize: 12, color: '#BDBDBD' }}>{HOUSE_NAMES[k][0]} · {s.animal_housing[k].length} หลัง</span>
+                <span style={{ fontSize: 12, color: '#BDBDBD' }}>{HOUSE_NAMES[k][0]} · {s.animal_housing[k].length} หลัง · เลี้ยงอยู่ {raised(k)}</span>
               </div>
             ))}
           </div>
@@ -71,7 +106,7 @@ export function AnimalHousing2() {
       {del && (
         <Sheet title={`ลบ ${HOUSE_NAMES[del.k][0]} หลังที่ ${del.i + 1}?`} onClose={() => setDel(null)}>
           <span style={{ fontSize: 14, color: 'var(--soft)', lineHeight: 1.5 }}>ลบแค่ในแอป ไม่กระทบเกม</span>
-          <Primary onClick={() => { setL(del.k, (xs) => xs.filter((_, m) => m !== del.i)); setDel(null) }}>ลบ</Primary>
+          <Primary onClick={() => { remove(del.k, del.i); setDel(null) }}>ลบ</Primary>
           <button onClick={() => setDel(null)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
         </Sheet>
       )}
