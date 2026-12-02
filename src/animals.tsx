@@ -17,6 +17,7 @@ export function AnimalHousing2() {
   const s = useSave()
   const d = useFarmData()
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
+  const [pick, setPick] = useState<{ k: K; i: number } | null>(null)
   const [animals, setAnimals] = useState<Animal[]>(cache ?? [])
   useEffect(() => { loadAnimals().then(setAnimals, () => {}) }, [])
   if (!s || !d) return null
@@ -54,10 +55,9 @@ export function AnimalHousing2() {
               {(() => {
                 const mine = ha(k, i), used = Object.values(mine).reduce((p, q) => p + q, 0)
                 const ok = animals.filter((a) => a.building.toLowerCase() === k && (a.building_level ?? 1) <= lvl)
-                const next = animals.filter((a) => a.building.toLowerCase() === k && (a.building_level ?? 1) > lvl)
-                return <>
+                                return <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: c != null && used >= c ? 'var(--good)' : 'var(--mute)' }}><span>สัตว์ในหลังนี้</span><span>{used} / {c ?? '—'} ตัว</span></div>
-                  {ok.map((a) => (
+                  {ok.filter((a) => (mine[a.id] ?? 0) > 0).map((a) => (
                     <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--line)' }}>
                       <Pic id={a.image_id} size={32} r={7} />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -67,7 +67,7 @@ export function AnimalHousing2() {
                       <Stepper label={a.name_en} value={mine[a.id] ?? 0} max={(mine[a.id] ?? 0) + Math.max(0, (c ?? 0) - used)} onChange={(v) => setA(k, i, a.id, v)} />
                     </div>
                   ))}
-                  {lvl < 3 && next.length > 0 && <span style={{ fontSize: 11, color: 'var(--mute)' }}>อัปเกรดแล้วเลี้ยงเพิ่มได้: {next.map((a) => a.name_en).join(' · ')}</span>}
+                  {(c == null || used < c) && <button onClick={() => setPick({ k, i })} style={{ height: 40, borderRadius: 10, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 13, fontWeight: 700 }}>+ เลือกสัตว์</button>}
                 </>
               })()}
               {lvl < 3 ? (
@@ -103,6 +103,28 @@ export function AnimalHousing2() {
         {section('coop')}
         {section('barn')}
       </div>
+      {pick && (() => {
+        const lvl = s.animal_housing[pick.k][pick.i], mine = ha(pick.k, pick.i)
+        const all = animals.filter((a) => a.building.toLowerCase() === pick.k)
+        return (
+          <Sheet title={`เลือกสัตว์ · ${HOUSE_NAMES[pick.k][lvl - 1]} หลังที่ ${pick.i + 1}`} onClose={() => setPick(null)}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {all.map((a) => {
+                const lock = (a.building_level ?? 1) > lvl, has = (mine[a.id] ?? 0) > 0
+                return (
+                  <button disabled={lock || has} onClick={() => { setA(pick.k, pick.i, a.id, 1); setPick(null) }} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 12, padding: 0, textAlign: 'left', opacity: lock ? 0.4 : 1 }}>
+                    <Pic id={a.image_id} size={36} r={8} />
+                    <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: 15, fontWeight: 700 }}>{a.name_en}</span>
+                      <span style={{ fontSize: 12, color: 'var(--mute)' }}>{lock ? `ต้องอัปเกรดเป็น ${HOUSE_NAMES[pick.k][((a.building_level ?? 1) - 1) as 0 | 1 | 2]}` : has ? 'เลือกแล้ว' : a.name_th || 'ชื่อไทย'}</span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </Sheet>
+        )
+      })()}
       {del && (
         <Sheet title={`ลบ ${HOUSE_NAMES[del.k][0]} หลังที่ ${del.i + 1}?`} onClose={() => setDel(null)}>
           <span style={{ fontSize: 14, color: 'var(--soft)', lineHeight: 1.5 }}>ลบแค่ในแอป ไม่กระทบเกม</span>
