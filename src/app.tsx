@@ -7,7 +7,8 @@ import {
 import { Stage1Data } from './stage1'
 import { WikiLocationFish, WikiSveLocations, WikiBuildings, WikiCrops, WikiNpcs } from './wiki'
 import { AdvisorFresh, AdvisorProcess, AnimalAdvisor, Calculate, SeedPlan, Skills } from './calculate'
-import { AnimalHousing, Buildings, FarmError, Greenhouse, MyFarmIsland } from './myfarm'
+import { AnimalHousing2 } from './animals'
+import { Buildings, FarmError, Greenhouse, MyFarmIsland } from './myfarm'
 import { Component, type ComponentChildren } from 'preact'
 import { BottomNav, TAB_LABELS, Back, Empty, Page as Page2 } from './kit'
 import { Today } from './today'
@@ -207,7 +208,7 @@ export function App() {
   let body
   const sub = route.sub ?? ''
   if (route.tab === 2) {
-    body = <Catch key={sub}>{sub === 'island' ? <MyFarmIsland /> : sub === 'animals' ? <AnimalHousing /> : sub === 'greenhouse' ? <Greenhouse />
+    body = <Catch key={sub}>{sub === 'island' ? <MyFarmIsland /> : sub === 'animals' ? <AnimalHousing2 /> : sub === 'greenhouse' ? <Greenhouse />
       : sub === 'buildings' ? <Buildings /> : sub === 'skills' ? <Skills /> : sub.startsWith('plot/') ? <EditPlot2 key={sub} id={sub.slice(5)} /> : <MyFarm2 />}</Catch>
   }
   else if (route.tab === 1) {
