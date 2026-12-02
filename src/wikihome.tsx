@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
 import { Chev, Pic, Sve } from './kit'
+import { Results } from './wikisearch'
 
 export const WIKI_CATS = [
   { key: 'crops', label: 'พืชผล', img: 'img_pumpkin' },
@@ -47,17 +48,18 @@ export function WikiHome2() {
   const [q, setQ] = useState('')
   const [recent, setRecent] = useState<Row[] | null>(null)
   useEffect(() => { resolve(read()).then(setRecent, () => setRecent([])) }, [])
-  const go = () => { const t = q.trim(); if (t) location.hash = `#/1/search/${encodeURIComponent(t)}` }
   return (
     <div style={{ padding: '56px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
       <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em' }}>Wiki</h1>
-      <form onSubmit={(e) => { e.preventDefault(); go() }} style={{ margin: 0 }}>
+      <form onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur() }} style={{ margin: 0 }}>
         <label style={{ height: 48, borderRadius: 14, background: 'var(--fill)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--soft)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <span class="sr">ค้นหาทั้งแอป</span>
           <input type="search" enterKeyHint="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="ค้นหาพืช ปลา NPC อาคาร…" style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', fontSize: 16 }} />
+          {q && <button type="button" aria-label="ล้างคำค้น" onClick={() => setQ('')} style={{ width: 28, height: 28, border: 0, borderRadius: 14, background: '#CFCFCF', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
         </label>
       </form>
+      {q.trim() ? <div style={{ margin: '-8px -16px 0', display: 'flex', flexDirection: 'column' }}><Results q={q} onSet={setQ} /></div> : <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
         {WIKI_CATS.map((c) => (
           <a href={`#/1/${c.key}`} style={{ minHeight: 76, border: '1px solid var(--line2)', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none', color: 'var(--ink)', padding: '8px 4px' }}>
@@ -83,6 +85,7 @@ export function WikiHome2() {
           </a>
         ))}
       </div>
+      </>}
     </div>
   )
 }

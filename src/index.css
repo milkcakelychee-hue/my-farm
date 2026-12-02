@@ -83,3 +83,4 @@ input { font-size: 16px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #app { height: 100%; }
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }

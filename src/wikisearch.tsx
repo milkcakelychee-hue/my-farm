@@ -24,8 +24,8 @@ function Hl({ text, q }: { text: string; q: string }) {
   return <span>{text.slice(0, i) && <span style={{ fontWeight: 500 }}>{text.slice(0, i)}</span>}<span style={{ fontWeight: 800 }}>{text.slice(i, i + q.length)}</span><span style={{ fontWeight: 500 }}>{text.slice(i + q.length)}</span></span>
 }
 
-export function WikiSearch({ q: q0 }: { q: string }) {
-  const [q, setQ] = useState(q0)
+/** ผลค้นหา (ใช้ทั้งในหน้า Wiki หน้ารวมขณะพิมพ์ และหน้าผลค้นหา) */
+export function Results({ q, onSet }: { q: string; onSet: (v: string) => void }) {
   const [rows, setRows] = useState<Hit[] | null>(null)
   const [open, setOpen] = useState<Set<string>>(new Set())
   useEffect(() => { loadAll().then(setRows, () => setRows([])) }, [])
@@ -35,21 +35,10 @@ export function WikiSearch({ q: q0 }: { q: string }) {
   for (const h of hits) { const g = GROUP[h.cat ?? ''] ?? 'อื่น ๆ'; groups.set(g, [...(groups.get(g) ?? []), h]) }
   const guess = t && rows && !hits.length ? rows.reduce<{ h: Hit; d: number } | null>((best, r) => { const d = dist(t, r.name_en.toLowerCase()); return !best || d < best.d ? { h: r, d } : best }, null) : null
   const href = (h: Hit) => `#/1/${h.type === 'item' ? 'item' : h.type}/${h.id}`
-  const submit = (v: string) => { setQ(v); history.replaceState(null, '', `#/1/search/${encodeURIComponent(v)}`) }
+  const submit = onSet
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--fill)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', border: '1.5px solid var(--ink)' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <span class="sr">ค้นหาทั้งแอป</span>
-            <input type="search" autoFocus={!q0} value={q} onInput={(e) => submit((e.target as HTMLInputElement).value)} style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', fontSize: 16 }} />
-            {q && <button aria-label="ล้างคำค้น" onClick={() => submit('')} style={{ width: 28, height: 28, border: 0, borderRadius: 14, background: '#CFCFCF', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
-          </label>
-          <button onClick={() => { location.hash = '#/1' }} style={{ height: 44, padding: '0 4px', border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
-        </div>
-        {t && hits.length > 0 && <span style={{ fontSize: 13, color: 'var(--soft)' }}>พบ {hits.length} รายการ</span>}
-      </div>
+    <>
+      {t && hits.length > 0 && <span style={{ fontSize: 13, color: 'var(--soft)', padding: '8px 16px 0' }}>พบ {hits.length} รายการ</span>}
       {rows == null ? <div style={{ padding: 16 }}><Empty>กำลังโหลด…</Empty></div> : t && hits.length === 0 ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '60px 32px', textAlign: 'center' }}>
           <div style={{ width: 56, height: 56, borderRadius: 28, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--soft)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4M8 11h6" /></svg></div>
@@ -83,6 +72,27 @@ export function WikiSearch({ q: q0 }: { q: string }) {
           })}
         </div>
       )}
+    </>
+  )
+}
+
+export function WikiSearch({ q: q0 }: { q: string }) {
+  const [q, setQ] = useState(q0)
+  const submit = (v: string) => { setQ(v); history.replaceState(null, '', `#/1/search/${encodeURIComponent(v)}`) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+      <div style={{ padding: '52px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <label style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--fill)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', border: '1.5px solid var(--ink)' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <span class="sr">ค้นหาทั้งแอป</span>
+            <input type="search" autoFocus={!q0} value={q} onInput={(e) => submit((e.target as HTMLInputElement).value)} style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', fontSize: 16 }} />
+            {q && <button aria-label="ล้างคำค้น" onClick={() => submit('')} style={{ width: 28, height: 28, border: 0, borderRadius: 14, background: '#CFCFCF', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
+          </label>
+          <button onClick={() => { location.hash = '#/1' }} style={{ height: 44, padding: '0 4px', border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
+        </div>
+      </div>
+      <Results q={q} onSet={submit} />
     </div>
   )
 }
