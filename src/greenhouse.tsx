@@ -1,22 +1,23 @@
 // 23 · เรือนกระจก (รีดีไซน์) — Ancient Fruit · วันเก็บรอบต่อไป · ตั้งค่า · เตรียม Keg
 import { useState } from 'preact/hooks'
-import { updateSave, useSave } from './data/useSave'
+import { updateSave, useDraft, useSave } from './data/useSave'
 import type { GameDate, SaveData } from './data/save'
 import { applyFormula, dayIndex, fromIndex, harvests, useFarmData } from './data/farmdata'
-import { Back, Chev, Label, n, NA, Pic, Primary, SIcon, Stepper } from './kit'
+import { Back, Chev, Label, n, NA, Pic, Primary, SaveBar, SIcon, Stepper } from './kit'
 import { PickDate } from './pickdate'
 
 const D = ({ d }: { d: GameDate }) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><SIcon s={d.season} size={16} />{d.day}</span>
 
 export function Greenhouse2() {
-  const s = useSave()
+  const s0 = useSave()
+  const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
   const [pick, setPick] = useState(false)
   const [added, setAdded] = useState(false)
   if (!s || !d) return null
   if (d instanceof Error) throw d
   const g = s.greenhouse, anc = d.ancient, max = d.c.greenhouse_plots ?? null
-  const setG = (f: (x: SaveData['greenhouse']) => SaveData['greenhouse']) => updateSave((x) => ({ ...x, greenhouse: f(x.greenhouse) }))
+  const setG = (f: (x: SaveData['greenhouse']) => SaveData['greenhouse']) => upd((x) => ({ ...x, greenhouse: f(x.greenhouse) }))
   const hs = g.planted && anc ? harvests(g.planted, s.date, anc.growth_days, anc.regrow_days, 4) : []
   const left = hs.length ? hs[0] - dayIndex(s.date) : null
   const perRound = anc ? g.plants * anc.min_harvest : null
@@ -104,6 +105,7 @@ export function Greenhouse2() {
         </div>
       </div>
       {pick && <PickDate title="วันที่ปลูก" value={g.planted ?? s.date} today={s.date} onPick={(v) => { setG((x) => ({ ...x, planted: v })); setPick(false) }} onClose={() => setPick(false)} />}
+      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

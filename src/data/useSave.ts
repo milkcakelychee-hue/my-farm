@@ -35,3 +35,20 @@ export function useSave(): SaveData | null {
   }, [])
   return s
 }
+
+/** แก้ในหน้าแบบร่างก่อน แล้วกด "บันทึก" ทีเดียว — ออกจากหน้าโดยไม่กด = ไม่บันทึก */
+export function useDraft(s: SaveData | null) {
+  const [d, setD] = useState<SaveData | null>(null)
+  const cur = d ?? s
+  return {
+    cur, dirty: !!d,
+    upd: (fn: (x: SaveData) => SaveData) => { if (cur) setD(fn(cur)) },
+    save: () => {
+      if (!d || !s) return
+      const base = s as any, dd = d as any
+      updateSave((x) => { const out: any = { ...x }; for (const k of Object.keys(dd)) if (dd[k] !== base[k]) out[k] = dd[k]; return out })
+      setD(null)
+    },
+    reset: () => setD(null),
+  }
+}

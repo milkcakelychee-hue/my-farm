@@ -1,9 +1,9 @@
 // 22 · My Farm หน้าหลัก (รีดีไซน์)
-import { updateSave, useSave } from './data/useSave'
+import { updateSave, useDraft, useSave } from './data/useSave'
 import type { Plot, SaveData } from './data/save'
 import { capacity, dayIndex, fromIndex, harvests, HOUSE_KEYS, HOUSE_NAMES, reachAll, SPRINKLER_ITEM, useFarmData, type FarmData } from './data/farmdata'
 import { useState } from 'preact/hooks'
-import { Chev, n, NA, Pic, Primary, Seg, Sheet, SIcon, Stepper } from './kit'
+import { Chev, n, NA, Pic, Primary, SaveBar, Seg, Sheet, SIcon, Stepper } from './kit'
 
 const go = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 const sum = (ps: Plot[]) => ps.reduce((a, p) => ({ tiles: a.tiles + p.tiles, flower: a.flower + p.split.flower, once: a.once + p.split.once, regrow: a.regrow + p.split.regrow }), { tiles: 0, flower: 0, once: 0, regrow: 0 })
@@ -15,7 +15,8 @@ function newPlot(loc: Plot['location']) {
 const sprImgs = (p: Plot) => p.sprinklers.filter((x) => x.count).map((x) => `img_${SPRINKLER_ITEM[x.kind].item}`)
 
 export function MyFarm2({ island = false }: { island?: boolean }) {
-  const s = useSave()
+  const s0 = useSave()
+  const { cur: s, dirty, upd, save } = useDraft(s0)
   const [ask, setAsk] = useState(false)
   const d = useFarmData()
   if (!s || !d) return null
@@ -28,7 +29,7 @@ export function MyFarm2({ island = false }: { island?: boolean }) {
   const left = next == null ? null : next - dayIndex(s.date)
   const need = anc ? g.plants * anc.min_harvest * (d.wine?.input_qty ?? 1) : null
   const short = need == null ? null : Math.max(0, need - s.machines.keg)
-  const setM = (k: 'keg' | 'preserves_jar', v: number) => updateSave((x) => ({ ...x, machines: { ...x.machines, [k]: v } }))
+  const setM = (k: 'keg' | 'preserves_jar', v: number) => upd((x) => ({ ...x, machines: { ...x.machines, [k]: v } }))
   const H2 = ({ children, right }: { children: preact.ComponentChildren; right?: preact.ComponentChildren }) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 4 }}><h2 style={{ fontSize: 18, fontWeight: 700 }}>{children}</h2>{right}</div>
   )
@@ -142,6 +143,7 @@ export function MyFarm2({ island = false }: { island?: boolean }) {
           <button onClick={() => setAsk(false)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
         </Sheet>
       )}
+      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

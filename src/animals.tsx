@@ -1,10 +1,10 @@
 // 22c · บ้านสัตว์ (รีดีไซน์) — การ์ดแยกทีละหลัง · เลือกขั้นของแต่ละหลัง ระบบคิดจำนวนตัวให้
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
-import { updateSave, useSave } from './data/useSave'
+import { useDraft, useSave } from './data/useSave'
 import type { HouseLevel } from './data/save'
 import { capacity, HOUSE_KEYS, HOUSE_NAMES, useFarmData } from './data/farmdata'
-import { Back, Label, NA, Pic, Primary, Sheet, Stepper } from './kit'
+import { Back, Label, NA, Pic, Primary, SaveBar, Sheet, Stepper } from './kit'
 
 type K = 'coop' | 'barn'
 const WHO: Record<K, string> = { coop: 'ไก่ · เป็ด · กระต่าย', barn: 'วัว · แพะ · แกะ · หมู' }
@@ -14,7 +14,8 @@ let cache: Animal[] | null = null
 const loadAnimals = async () => (cache ??= await query<Animal>(`SELECT id, name_en, name_th, building, building_level, image_id FROM animal WHERE building IN ('Coop','Barn') ORDER BY building_level, price IS NULL, price`))
 
 export function AnimalHousing2() {
-  const s = useSave()
+  const s0 = useSave()
+  const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
   const [pick, setPick] = useState<{ k: K; i: number } | null>(null)
@@ -23,15 +24,15 @@ export function AnimalHousing2() {
   if (!s || !d) return null
   if (d instanceof Error) throw d
   const total = (k: K) => s.animal_housing[k].reduce<number | null>((a, l) => { const c = capacity(d, k, l); return a == null || c == null ? null : a + c }, 0)
-  const setL = (k: K, f: (ls: HouseLevel[]) => HouseLevel[]) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: f(x.animal_housing[k]) } }))
+  const setL = (k: K, f: (ls: HouseLevel[]) => HouseLevel[]) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: f(x.animal_housing[k]) } }))
   const ha = (k: K, i: number) => s.house_animals?.[k]?.[i] ?? {}
-  const setA = (k: K, i: number, id: string, v: number) => updateSave((x) => {
+  const setA = (k: K, i: number, id: string, v: number) => upd((x) => {
     const arr = x.animal_housing[k].map((_, m) => ({ ...(x.house_animals?.[k]?.[m] ?? {}) }))
     arr[i][id] = v
     return { ...x, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: arr } }
   })
-  const add = (k: K) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: [...x.animal_housing[k], 1] }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: [...x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}), {}] } }))
-  const remove = (k: K, i: number) => updateSave((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: x.animal_housing[k].filter((_, m) => m !== i) }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}).filter((_, m) => m !== i) } }))
+  const add = (k: K) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: [...x.animal_housing[k], 1] }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: [...x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}), {}] } }))
+  const remove = (k: K, i: number) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: x.animal_housing[k].filter((_, m) => m !== i) }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}).filter((_, m) => m !== i) } }))
   const raised = (k: K) => s.animal_housing[k].reduce((a, _, i) => a + Object.values(ha(k, i)).reduce((p, q) => p + q, 0), 0)
   const tc = total('coop'), tb = total('barn')
 
@@ -50,6 +51,7 @@ export function AnimalHousing2() {
                   <span style={{ fontSize: 15, fontWeight: 700 }}>{HOUSE_NAMES[k][lvl - 1]}</span>
                   <span style={{ fontSize: 12, color: 'var(--mute)' }}>หลังที่ {i + 1} · {c == null ? NA : `เลี้ยงได้ ${c} ตัว`}</span>
                 </span>
+                {lvl < 3 && <button aria-label={`อัปเกรดเป็น ${HOUSE_NAMES[k][lvl as 1 | 2]}`} onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x)))} style={{ height: 30, padding: '0 10px', border: 0, borderRadius: 15, background: 'var(--fill)', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>อัปเกรด</button>}
                 <button aria-label={`ลบ ${HOUSE_NAMES[k][0]} หลังที่ ${i + 1}`} onClick={() => setDel({ k, i })} style={{ height: 36, padding: '0 10px', border: 0, background: 'transparent', fontSize: 13, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบ</button>
               </div>
               {(() => {
@@ -70,12 +72,6 @@ export function AnimalHousing2() {
                   {(c == null || used < c) && <button onClick={() => setPick({ k, i })} style={{ height: 40, borderRadius: 10, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 13, fontWeight: 700 }}>+ เลือกสัตว์</button>}
                 </>
               })()}
-              {lvl < 3 ? (
-                <button onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x)))} style={{ height: 44, borderRadius: 12, border: 0, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
-                  อัปเกรดเป็น <Pic id={`img_building_${HOUSE_KEYS[k][lvl as 1 | 2]}`} size={22} r={5} frame={false} /> {HOUSE_NAMES[k][lvl as 1 | 2]}
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--mute)' }}>{capacity(d, k, lvl + 1) == null ? '' : `· ${capacity(d, k, lvl + 1)} ตัว`}</span>
-                </button>
-              ) : <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--good)', textAlign: 'center' }}>อัปเกรดสูงสุดแล้ว</span>}
             </div>
           )
         })}
@@ -132,6 +128,7 @@ export function AnimalHousing2() {
           <button onClick={() => setDel(null)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
         </Sheet>
       )}
+      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 // ชิ้นส่วนกลางของดีไซน์ใหม่ (รีดีไซน์ 2026-11) — หน้าที่ทำใหม่ใช้ไฟล์นี้ ไม่ใช้ ui.tsx เดิม
 import type { ComponentChildren, JSX } from 'preact'
+import { useState } from 'preact/hooks'
 import { icon } from './data/icons'
 
 type S = JSX.CSSProperties
@@ -171,4 +172,18 @@ export function placeIcon(m: Map<string, string>, name: string): string | null {
   const pond = k.match(/^(.+?) fish ponds?$/)
   if (pond) { const f = pond[1].split(/ or /)[0]; if (m.has(f)) return m.get(f)! }
   return PLACE_ALIAS.find(([re]) => re.test(name))?.[1] ?? null
+}
+
+/** แถบบันทึกด้านล่าง — โผล่เมื่อมีการแก้ไขที่ยังไม่บันทึก แล้วขึ้น "บันทึกแล้ว ✓" สักครู่ */
+export function SaveBar({ dirty, onSave }: { dirty: boolean; onSave: () => void }) {
+  const [ok, setOk] = useState(false)
+  if (!dirty && !ok) return null
+  return (
+    <div style={{ position: 'sticky', bottom: 0, zIndex: 6, background: '#FFF', padding: '10px 16px 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      {ok && !dirty ? <span style={{ flex: 1, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: 'var(--good)' }}>บันทึกแล้ว ✓</span> : <>
+        <span style={{ flex: 1, fontSize: 13, color: 'var(--soft)' }}>มีการแก้ไขที่ยังไม่บันทึก</span>
+        <Primary onClick={() => { onSave(); setOk(true); setTimeout(() => setOk(false), 1500) }} style={{ width: 'auto', padding: '0 28px' }}>บันทึก</Primary>
+      </>}
+    </div>
+  )
 }
