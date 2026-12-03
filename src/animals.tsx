@@ -41,7 +41,8 @@ export function AnimalHousing2() {
     const ls = s.animal_housing[k]
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{WHO[k]}</span>}>{HOUSE_NAMES[k][0].toUpperCase()} · {ls.length} หลัง</Label>
+        <Label right={<span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>{WHO[k]}</span><button aria-label={`เพิ่ม ${HOUSE_NAMES[k][0]}`} onClick={() => add(k)} style={{ width: 32, height: 32, border: 0, borderRadius: 16, background: 'var(--accent)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></span>}>{HOUSE_NAMES[k][0].toUpperCase()} · {ls.length} หลัง</Label>
+        {ls.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ยังไม่มี · กด + เพื่อเพิ่ม</span>}
         {ls.map((lvl, i) => {
           const c = capacity(d, k, lvl)
           return (
@@ -77,7 +78,6 @@ export function AnimalHousing2() {
             </div>
           )
         })}
-        <button onClick={() => add(k)} style={{ height: 48, borderRadius: 14, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 14, fontWeight: 700 }}>+ เพิ่ม {HOUSE_NAMES[k][0]}</button>
         {where === k && <SaveBar inline dirty={dirty} onSave={save} />}
       </div>
     )

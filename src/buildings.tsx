@@ -1,0 +1,60 @@
+// 24 · อาคารในฟาร์ม (รีดีไซน์) — เช็กลิสต์ว่ามีอะไรแล้ว · แยกตามช่าง · บันทึกในการ์ด
+import { useState } from 'preact/hooks'
+import { useDraft, useSave } from './data/useSave'
+import { useFarmData } from './data/farmdata'
+import { Back, Label, n, NA, Pic, SaveBar, Stepper } from './kit'
+
+const WHO: Record<string, string> = { Robin: 'ช่างไม้', Wizard: 'พ่อมด' }
+
+export function Buildings2() {
+  const s0 = useSave()
+  const { cur: s, dirty, upd, save } = useDraft(s0)
+  const d = useFarmData()
+  const [where, setWhere] = useState('')
+  if (!s || !d) return null
+  if (d instanceof Error) throw d
+  const total = d.buildings.length
+  const built = d.buildings.filter((b) => (s.buildings[b.id] ?? 0) > 0).length
+  const set = (g: string, id: string, v: number) => { setWhere(g); upd((x) => ({ ...x, buildings: { ...x.buildings, [id]: v } })) }
+  const groups = [...new Set(d.buildings.map((b) => b.builder))]
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '52px 16px 0' }}><Back title="อาคารในฟาร์ม" /></div>
+      <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span style={{ fontSize: 13, color: '#BDBDBD' }}>สร้างแล้ว</span>
+          <span style={{ fontSize: 32, fontWeight: 700, lineHeight: 1 }}>{built} <span style={{ fontSize: 16, color: '#BDBDBD' }}>จาก {total} ชนิด</span></span>
+          <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.15)', overflow: 'hidden' }}><div style={{ width: `${total ? (built / total) * 100 : 0}%`, height: '100%', background: 'var(--accent)' }} /></div>
+          <span style={{ fontSize: 12, color: '#9A9A9A' }}>Coop · Barn ตั้งที่หน้าบ้านสัตว์</span>
+        </div>
+
+        {groups.map((g) => (
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{WHO[g] ?? ''}</span>}>{g.toUpperCase()}</Label>
+            <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: '2px 14px 10px' }}>
+              {d.buildings.filter((b) => b.builder === g).map((b, i) => {
+                const c = s.buildings[b.id] ?? 0
+                const cost = [b.cost_gold == null ? null : `${n(b.cost_gold)}g`, ...b.materials.map((m) => `${m.name_en} ${n(m.qty)}`)].filter(Boolean).join(' · ')
+                return (
+                  <div style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 10, borderTop: i ? '1px solid var(--line)' : 'none', padding: '6px 0' }}>
+                    <span style={{ position: 'relative', flexShrink: 0 }}>
+                      <span style={{ opacity: c ? 1 : 0.45, display: 'block' }}><Pic id={`img_building_${b.id}`} size={36} r={8} /></span>
+                      {c > 0 && <span style={{ position: 'absolute', right: -4, bottom: -4, width: 16, height: 16, borderRadius: 8, background: 'var(--good)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="4" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg></span>}
+                    </span>
+                    <a href={`#/1/building/${b.id}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'var(--ink)' }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: c ? 'var(--ink)' : 'var(--soft)' }}>{b.name_en}</span>
+                      <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.35 }}>{c ? (b.name_th ?? 'ชื่อไทย') : cost || NA}</span>
+                    </a>
+                    <Stepper label={b.name_en} value={c} onChange={(v) => set(g, b.id, v)} />
+                  </div>
+                )
+              })}
+              {where === g && <SaveBar inline dirty={dirty} onSave={save} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
