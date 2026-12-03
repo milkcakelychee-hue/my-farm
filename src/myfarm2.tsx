@@ -2,7 +2,8 @@
 import { updateSave, useSave } from './data/useSave'
 import type { Plot, SaveData } from './data/save'
 import { capacity, dayIndex, fromIndex, harvests, HOUSE_KEYS, HOUSE_NAMES, reachAll, SPRINKLER_ITEM, useFarmData, type FarmData } from './data/farmdata'
-import { Chev, n, NA, Pic, Seg, SIcon, Stepper } from './kit'
+import { useState } from 'preact/hooks'
+import { Chev, n, NA, Pic, Primary, Seg, Sheet, SIcon, Stepper } from './kit'
 
 const go = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 const sum = (ps: Plot[]) => ps.reduce((a, p) => ({ tiles: a.tiles + p.tiles, flower: a.flower + p.split.flower, once: a.once + p.split.once, regrow: a.regrow + p.split.regrow }), { tiles: 0, flower: 0, once: 0, regrow: 0 })
@@ -13,12 +14,13 @@ function newPlot(loc: Plot['location']) {
 }
 const sprImgs = (p: Plot) => p.sprinklers.filter((x) => x.count).map((x) => `img_${SPRINKLER_ITEM[x.kind].item}`)
 
-export function MyFarm2() {
+export function MyFarm2({ island = false }: { island?: boolean }) {
   const s = useSave()
+  const [ask, setAsk] = useState(false)
   const d = useFarmData()
   if (!s || !d) return null
   if (d instanceof Error) throw d
-  const here: Plot['location'] = 'farm'
+  const here: Plot['location'] = island ? 'ginger_island' : 'farm'
   const plots = s.plots.filter((p) => p.location === here)
   const t = sum(plots)
   const g = s.greenhouse, anc = d.ancient
@@ -36,24 +38,31 @@ export function MyFarm2() {
         <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em' }}>My Farm</h1>
         <span style={{ fontSize: 13, color: 'var(--soft)', paddingBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>{s.name} · <SIcon s={s.date.season} size={16} /> {s.date.day}</span>
       </div>
-      <Seg items={[{ v: 'farm', label: 'ฟาร์มหลัก' }, { v: 'island', label: s.ginger_island ? 'Ginger Island' : '+ Ginger Island' }]} value="farm" onChange={(v) => v === 'island' && go('island')} />
+      <Seg items={[{ v: 'farm', label: 'ฟาร์มหลัก' }, { v: 'island', label: s.ginger_island ? 'Ginger Island' : '+ Ginger Island' }]} value={island ? 'island' : 'farm'} onChange={(v) => go(v === 'island' ? 'island' : undefined)} />
+      {island && !s.ginger_island ? (
+        <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span style={{ fontSize: 17, fontWeight: 700 }}>ยังไม่ได้ไป Ginger Island</span>
+          <span style={{ fontSize: 13, color: 'var(--soft)', lineHeight: 1.5 }}>เพิ่มเมื่อไปถึงเกาะแล้ว จะได้จดแปลงที่เกาะแยกจากฟาร์มหลัก</span>
+          <Primary onClick={() => updateSave((x) => ({ ...x, ginger_island: true }))}>เพิ่ม Ginger Island</Primary>
+        </div>
+      ) : <>
 
       <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <span style={{ fontSize: 13, color: '#BDBDBD' }}>ช่องปลูกทั้งหมด · {plots.length} แปลง</span>
           <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-.02em' }}>{n(t.tiles)}</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
-          {([['flower', 'ไม้ดอก'], ['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำ']] as const).map(([k, l]) => (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${island ? 2 : 3}, minmax(0,1fr))`, gap: 8 }}>
+          {([['flower', 'ไม้ดอก'], ['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำ']] as const).filter(([k]) => !island || k !== 'flower').map(([k, l]) => (
             <div style={{ background: 'rgba(255,255,255,.08)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 11, color: '#BDBDBD' }}>{l}</span><span style={{ fontSize: 17, fontWeight: 700 }}>{n(t[k])}</span>
             </div>
           ))}
         </div>
-        <a href="#/3/seeds" style={{ height: 44, borderRadius: 12, background: 'var(--accent)', color: '#FFF', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700 }}>
+        {!island && <a href="#/3/seeds" style={{ height: 44, borderRadius: 12, background: 'var(--accent)', color: '#FFF', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700 }}>
           วางแผนซื้อเมล็ด · <SIcon s={s.date.season} size={18} />
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-        </a>
+        </a>}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -76,6 +85,10 @@ export function MyFarm2() {
         })}
       </div>
 
+      {island ? <>
+        <span style={{ fontSize: 13, color: 'var(--soft)', lineHeight: 1.5 }}>ที่เกาะปลูกได้ทุกฤดู · ซื้อเมล็ดที่ Island Trader</span>
+        <button onClick={() => setAsk(true)} style={{ height: 44, border: 0, background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--accent-ink)' }}>เอา Ginger Island ออก</button>
+      </> : <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <H2>สถานะฟาร์ม</H2>
         <a href="#/2/greenhouse" style={{ minHeight: 60, border: '1px solid var(--line2)', borderRadius: 14, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--ink)' }}>
@@ -120,6 +133,15 @@ export function MyFarm2() {
           ))}
         </div>
       </div>
+      </>}
+      </>}
+      {ask && (
+        <Sheet title="เอา Ginger Island ออก?" onClose={() => setAsk(false)}>
+          <span style={{ fontSize: 14, color: 'var(--soft)', lineHeight: 1.5 }}>{plots.length ? `แปลงที่เกาะ ${plots.length} แปลงจะถูกลบด้วย` : 'เพิ่มกลับได้ทุกเมื่อ'}</span>
+          <Primary onClick={() => { updateSave((x) => ({ ...x, ginger_island: false, plots: x.plots.filter((p) => p.location !== 'ginger_island') })); setAsk(false); go() }}>เอาออก</Primary>
+          <button onClick={() => setAsk(false)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
+        </Sheet>
+      )}
     </div>
   )
 }
