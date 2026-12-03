@@ -179,10 +179,10 @@ export function SaveBar({ dirty, onSave, inline }: { dirty: boolean; onSave: () 
   const [ok, setOk] = useState(false)
   if (!dirty && !ok) return null
   return (
-    <div style={inline ? { padding: '8px 0 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 } : { position: 'sticky', bottom: 0, zIndex: 6, background: '#FFF', padding: '10px 16px 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
-      {ok && !dirty ? <span style={{ flex: 1, height: inline ? 44 : 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: 'var(--good)' }}>บันทึกแล้ว ✓</span> : <>
-        <span style={{ flex: 1, fontSize: 13, color: 'var(--soft)' }}>มีการแก้ไขที่ยังไม่บันทึก</span>
-        <Primary onClick={() => { onSave(); setOk(true); setTimeout(() => setOk(false), 1500) }} style={{ width: 'auto', padding: '0 28px', height: inline ? 44 : 54 }}>บันทึก</Primary>
+    <div style={inline ? { padding: '6px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 } : { position: 'sticky', bottom: 0, zIndex: 6, background: '#FFF', padding: '10px 16px 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      {ok && !dirty ? <span style={{ flex: 1, height: inline ? 32 : 48, fontSize: inline ? 13 : 15, display: 'flex', alignItems: 'center', justifyContent: inline ? 'flex-end' : 'center', gap: 6, fontWeight: 700, color: 'var(--good)' }}>บันทึกแล้ว ✓</span> : <>
+        <span style={{ flex: inline ? undefined : 1, fontSize: 12, color: 'var(--soft)' }}>{inline ? 'ยังไม่บันทึก' : 'มีการแก้ไขที่ยังไม่บันทึก'}</span>
+        <Primary onClick={() => { onSave(); setOk(true); setTimeout(() => setOk(false), 1500) }} style={inline ? { width: 'auto', padding: '0 14px', height: 32, borderRadius: 16, fontSize: 13 } : { width: 'auto', padding: '0 28px' }}>บันทึก</Primary>
       </>}
     </div>
   )
