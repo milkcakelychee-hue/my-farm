@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks'
 import { useDraft, useSave } from './data/useSave'
 import { useFarmData } from './data/farmdata'
-import { Back, Label, n, NA, Pic, SaveBar, Stepper } from './kit'
+import { Back, Label, n, NA, Pic, SaveBar, Sheet, Stepper } from './kit'
 
 const WHO: Record<string, string> = { Robin: 'ช่างไม้', Wizard: 'พ่อมด' }
 
@@ -11,6 +11,7 @@ export function Buildings2() {
   const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
   const [where, setWhere] = useState('')
+  const [pick, setPick] = useState('')
   if (!s || !d) return null
   if (d instanceof Error) throw d
   const total = d.buildings.length
@@ -31,9 +32,10 @@ export function Buildings2() {
 
         {groups.map((g) => (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{WHO[g] ?? ''}</span>}>{g.toUpperCase()}</Label>
+            <Label right={<span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>{WHO[g] ?? ''}</span><button aria-label={`เลือกอาคารของ ${g}`} onClick={() => setPick(g)} style={{ width: 32, height: 32, border: 0, borderRadius: 16, background: 'var(--accent)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></span>}>{g.toUpperCase()} · {d.buildings.filter((b) => b.builder === g && (s.buildings[b.id] ?? 0) > 0).length} ชนิด</Label>
+            {(() => { const mine = d.buildings.filter((b) => b.builder === g && ((s.buildings[b.id] ?? 0) > 0 || where === g && s0?.buildings[b.id])); return mine.length === 0 && where !== g ? <span style={{ fontSize: 13, color: 'var(--mute)' }}>ยังไม่มี · กด + เพื่อเลือก</span> : (
             <div style={{ border: '1px solid var(--line2)', borderRadius: 16, padding: '2px 14px 10px' }}>
-              {d.buildings.filter((b) => b.builder === g).map((b, i) => {
+              {mine.map((b, i) => {
                 const c = s.buildings[b.id] ?? 0
                 const cost = [b.cost_gold == null ? null : `${n(b.cost_gold)}g`, ...b.materials.map((m) => `${m.name_en} ${n(m.qty)}`)].filter(Boolean).join(' · ')
                 return (
@@ -51,10 +53,29 @@ export function Buildings2() {
                 )
               })}
               {where === g && <SaveBar inline dirty={dirty} onSave={save} />}
-            </div>
+            </div>) })()}
           </div>
         ))}
       </div>
+      {pick && (
+        <Sheet title={`เลือกอาคาร · ${pick}`} onClose={() => setPick('')}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {d.buildings.filter((b) => b.builder === pick).map((b) => {
+              const has = (s.buildings[b.id] ?? 0) > 0
+              const cost = [b.cost_gold == null ? null : `${n(b.cost_gold)}g`, ...b.materials.map((m) => `${m.name_en} ${n(m.qty)}`)].filter(Boolean).join(' · ')
+              return (
+                <button disabled={has} onClick={() => { set(pick, b.id, 1); setPick('') }} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0', textAlign: 'left' }}>
+                  <Pic id={`img_building_${b.id}`} size={36} r={8} />
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>{b.name_en}</span>
+                    <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.35 }}>{has ? 'มีแล้ว' : cost || NA}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </Sheet>
+      )}
     </div>
   )
 }
