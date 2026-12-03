@@ -135,7 +135,7 @@ export function Today() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <H2 right={tasks.length ? <span style={{ fontSize: 13, color: 'var(--soft)' }}>{done}/{tasks.length} เสร็จ</span> : undefined}>{isToday ? 'งานวันนี้' : `งานวันที่ ${vd.day}`}</H2>
+          <H2 right={<span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{tasks.length > 0 && <span style={{ fontSize: 13, color: 'var(--soft)' }}>{done}/{tasks.length} เสร็จ</span>}<a href="#/0/add" aria-label="เพิ่มงาน" style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--accent)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></a></span>}>{isToday ? 'งานวันนี้' : `งานวันที่ ${vd.day}`}</H2>
           {tasks.length === 0 ? <Empty>ยังไม่มีงาน · กด + เพื่อเพิ่ม</Empty> : tasks.map((t) => (
             <label style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)' }}>
               <input type="checkbox" checked={t.status === 'done'} onChange={() => toggle(t.id)} style={{ width: 22, height: 22, accentColor: 'var(--accent)', margin: 0 }} />
@@ -146,9 +146,6 @@ export function Today() {
         </div>
       </div>
 
-      <a href="#/0/add" aria-label="เพิ่มงาน" style={{ position: 'fixed', right: 16, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)', width: 56, height: 56, borderRadius: 16, background: 'var(--accent)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(232,72,28,.3)', zIndex: 5 }}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      </a>
 
       {saves && (
         <Sheet title="เปลี่ยนเซฟ" onClose={() => setSaves(null)}>
