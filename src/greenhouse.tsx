@@ -78,6 +78,7 @@ export function Greenhouse2() {
             <Stepper label="จำนวนต้น" value={g.plants} max={max ?? undefined} onChange={(v) => setG((x) => ({ ...x, plants: v }))} />
             {max != null && <button onClick={() => setG((x) => ({ ...x, plants: max }))} style={{ height: 34, padding: '0 9px', border: 0, borderRadius: 8, background: 'var(--fill)', fontSize: 12, fontWeight: 700 }}>เต็ม</button>}
           </div>
+          <SaveBar inline dirty={dirty} onSave={save} />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -105,7 +106,6 @@ export function Greenhouse2() {
         </div>
       </div>
       {pick && <PickDate title="วันที่ปลูก" value={g.planted ?? s.date} today={s.date} onPick={(v) => { setG((x) => ({ ...x, planted: v })); setPick(false) }} onClose={() => setPick(false)} />}
-      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

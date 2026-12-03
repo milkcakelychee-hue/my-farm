@@ -18,6 +18,7 @@ export function AnimalHousing2() {
   const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
+  const [where, setWhere] = useState('')   // การ์ดที่แก้ล่าสุด → ปุ่มบันทึกอยู่ในการ์ดนั้น
   const [pick, setPick] = useState<{ k: K; i: number } | null>(null)
   const [animals, setAnimals] = useState<Animal[]>(cache ?? [])
   useEffect(() => { loadAnimals().then(setAnimals, () => {}) }, [])
@@ -26,13 +27,13 @@ export function AnimalHousing2() {
   const total = (k: K) => s.animal_housing[k].reduce<number | null>((a, l) => { const c = capacity(d, k, l); return a == null || c == null ? null : a + c }, 0)
   const setL = (k: K, f: (ls: HouseLevel[]) => HouseLevel[]) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: f(x.animal_housing[k]) } }))
   const ha = (k: K, i: number) => s.house_animals?.[k]?.[i] ?? {}
-  const setA = (k: K, i: number, id: string, v: number) => upd((x) => {
+  const setA = (k: K, i: number, id: string, v: number) => { setWhere(`${k}${i}`); upd((x) => {
     const arr = x.animal_housing[k].map((_, m) => ({ ...(x.house_animals?.[k]?.[m] ?? {}) }))
     arr[i][id] = v
     return { ...x, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: arr } }
-  })
-  const add = (k: K) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: [...x.animal_housing[k], 1] }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: [...x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}), {}] } }))
-  const remove = (k: K, i: number) => upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: x.animal_housing[k].filter((_, m) => m !== i) }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}).filter((_, m) => m !== i) } }))
+  }) }
+  const add = (k: K) => { setWhere(`${k}${s.animal_housing[k].length}`); upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: [...x.animal_housing[k], 1] }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: [...x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}), {}] } })) }
+  const remove = (k: K, i: number) => { setWhere(k); upd((x) => ({ ...x, animal_housing: { ...x.animal_housing, [k]: x.animal_housing[k].filter((_, m) => m !== i) }, house_animals: { ...(x.house_animals ?? { coop: [], barn: [] }), [k]: x.animal_housing[k].map((_, m) => x.house_animals?.[k]?.[m] ?? {}).filter((_, m) => m !== i) } })) }
   const raised = (k: K) => s.animal_housing[k].reduce((a, _, i) => a + Object.values(ha(k, i)).reduce((p, q) => p + q, 0), 0)
   const tc = total('coop'), tb = total('barn')
 
@@ -51,7 +52,7 @@ export function AnimalHousing2() {
                   <span style={{ fontSize: 15, fontWeight: 700 }}>{HOUSE_NAMES[k][lvl - 1]}</span>
                   <span style={{ fontSize: 12, color: 'var(--mute)' }}>หลังที่ {i + 1} · {c == null ? NA : `เลี้ยงได้ ${c} ตัว`}</span>
                 </span>
-                {lvl < 3 && <button aria-label={`อัปเกรดเป็น ${HOUSE_NAMES[k][lvl as 1 | 2]}`} onClick={() => setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x)))} style={{ height: 30, padding: '0 10px', border: 0, borderRadius: 15, background: 'var(--fill)', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>อัปเกรด</button>}
+                {lvl < 3 && <button aria-label={`อัปเกรดเป็น ${HOUSE_NAMES[k][lvl as 1 | 2]}`} onClick={() => { setWhere(`${k}${i}`); setL(k, (xs) => xs.map((x, m) => (m === i ? ((lvl + 1) as HouseLevel) : x))) }} style={{ height: 30, padding: '0 10px', border: 0, borderRadius: 15, background: 'var(--fill)', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>อัปเกรด</button>}
                 <button aria-label={`ลบ ${HOUSE_NAMES[k][0]} หลังที่ ${i + 1}`} onClick={() => setDel({ k, i })} style={{ height: 36, padding: '0 10px', border: 0, background: 'transparent', fontSize: 13, fontWeight: 600, color: 'var(--accent-ink)' }}>ลบ</button>
               </div>
               {(() => {
@@ -72,10 +73,12 @@ export function AnimalHousing2() {
                   {(c == null || used < c) && <button onClick={() => setPick({ k, i })} style={{ height: 40, borderRadius: 10, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 13, fontWeight: 700 }}>+ เลือกสัตว์</button>}
                 </>
               })()}
+              {where === `${k}${i}` && <SaveBar inline dirty={dirty} onSave={save} />}
             </div>
           )
         })}
         <button onClick={() => add(k)} style={{ height: 48, borderRadius: 14, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 14, fontWeight: 700 }}>+ เพิ่ม {HOUSE_NAMES[k][0]}</button>
+        {where === k && <SaveBar inline dirty={dirty} onSave={save} />}
       </div>
     )
   }
@@ -128,7 +131,6 @@ export function AnimalHousing2() {
           <button onClick={() => setDel(null)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
         </Sheet>
       )}
-      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

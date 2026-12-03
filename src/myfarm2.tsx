@@ -114,6 +114,7 @@ export function MyFarm2({ island = false }: { island?: boolean }) {
               <Stepper label={`จำนวน ${nm}`} value={s.machines[k]} onChange={(v) => setM(k, v)} />
             </div>
           ))}
+          <SaveBar inline dirty={dirty} onSave={save} />
         </div>
       </div>
 
@@ -143,7 +144,6 @@ export function MyFarm2({ island = false }: { island?: boolean }) {
           <button onClick={() => setAsk(false)} style={{ height: 48, border: 0, background: 'transparent', fontSize: 15, fontWeight: 600 }}>ยกเลิก</button>
         </Sheet>
       )}
-      <SaveBar dirty={dirty} onSave={save} />
     </div>
   )
 }

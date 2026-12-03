@@ -175,14 +175,14 @@ export function placeIcon(m: Map<string, string>, name: string): string | null {
 }
 
 /** แถบบันทึกด้านล่าง — โผล่เมื่อมีการแก้ไขที่ยังไม่บันทึก แล้วขึ้น "บันทึกแล้ว ✓" สักครู่ */
-export function SaveBar({ dirty, onSave }: { dirty: boolean; onSave: () => void }) {
+export function SaveBar({ dirty, onSave, inline }: { dirty: boolean; onSave: () => void; inline?: boolean }) {
   const [ok, setOk] = useState(false)
   if (!dirty && !ok) return null
   return (
-    <div style={{ position: 'sticky', bottom: 0, zIndex: 6, background: '#FFF', padding: '10px 16px 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
-      {ok && !dirty ? <span style={{ flex: 1, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: 'var(--good)' }}>บันทึกแล้ว ✓</span> : <>
+    <div style={inline ? { padding: '8px 0 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 } : { position: 'sticky', bottom: 0, zIndex: 6, background: '#FFF', padding: '10px 16px 12px', borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      {ok && !dirty ? <span style={{ flex: 1, height: inline ? 44 : 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: 'var(--good)' }}>บันทึกแล้ว ✓</span> : <>
         <span style={{ flex: 1, fontSize: 13, color: 'var(--soft)' }}>มีการแก้ไขที่ยังไม่บันทึก</span>
-        <Primary onClick={() => { onSave(); setOk(true); setTimeout(() => setOk(false), 1500) }} style={{ width: 'auto', padding: '0 28px' }}>บันทึก</Primary>
+        <Primary onClick={() => { onSave(); setOk(true); setTimeout(() => setOk(false), 1500) }} style={{ width: 'auto', padding: '0 28px', height: inline ? 44 : 54 }}>บันทึก</Primary>
       </>}
     </div>
   )
