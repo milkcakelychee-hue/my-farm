@@ -552,6 +552,7 @@ export function AnimalAdvisor() {
                 <Cmp label="ขายเลย" value={r.sell == null ? NA : `+${n(r.sell)}g/วัน`} win={!procWin} sub={`${r.a.produce_name} · ${every(r.a.produce_days)}`} />
                 <Cmp label="แปรรูป" value={r.proc ? `+${n(r.proc.perDay)}g/วัน` : 'ไม่มี'} win={procWin} sub={r.proc?.name ?? '—'} />
               </div>
+              {r.deluxePct > 0 && <span style={{ fontSize: 11, color: 'var(--mute)' }}>รวมโอกาสได้ <b style={{ color: 'var(--ink2)' }}>{r.a.deluxe_name} {r.deluxePct}%</b> ({n(r.a.deluxe_price ?? 0)}g) เมื่อสัตว์รักเราเต็มที่</span>}
             </div>
           )
         })}
@@ -569,7 +570,7 @@ export function AnimalAdvisor() {
         </div>
         {section('Coop', 'เล้าไก่', cc)}
         {section('Barn', 'โรงนา', cb)}
-        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>กำไรต่อวันต่อตัว = ราคาผลผลิต ÷ จำนวนวันที่ได้ผลผลิต · แปรรูปต้องมีเครื่อง ({machines || NA}) · คืนทุน = ราคาสัตว์ ÷ กำไรต่อวันแบบที่ดีกว่า</span>
+        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>กำไรต่อวันต่อตัว = ราคาผลผลิต ÷ จำนวนวันที่ได้ผลผลิต · แปรรูปต้องมีเครื่อง ({machines || NA}) · คืนทุน = ราคาสัตว์ ÷ กำไรต่อวันแบบที่ดีกว่า · ผลผลิตพิเศษคิดตอนมิตรภาพและอารมณ์เต็ม โชคประจำวันเฉลี่ย</span>
       </div>
     </div>
   )

@@ -10,7 +10,7 @@ export type CropInfo = {
   min_harvest: number; seed_id: string; seed_name: string; seed_price: number | null; shop: string | null; img: string | null; seed_img: string | null; seasons: string
 }
 export type Rule = { machine_id: string; input_item_id: string | null; input_category: string | null; output_name: string; output_id: string; time_minutes: number | null; price_formula: string | null; input_qty: number }
-export type AnimalInfo = { id: string; name_en: string; name_th: string | null; building: 'Coop' | 'Barn'; building_level: number; price: number; produce_id: string; produce_name: string; produce_price: number | null; produce_days: number | null; img: string | null }
+export type AnimalInfo = { id: string; name_en: string; name_th: string | null; building: 'Coop' | 'Barn'; building_level: number; price: number; produce_id: string; produce_name: string; produce_price: number | null; produce_days: number | null; img: string | null; deluxe_id: string | null; deluxe_name: string | null; deluxe_price: number | null }
 export type CalcData = {
   c: Record<string, number>; professions: Profession[]; crops: CropInfo[]; rules: Rule[]; animals: AnimalInfo[]
   fertilizers: Fert[]
@@ -38,8 +38,8 @@ async function load(): Promise<CalcData> {
     query<Rule>(`SELECT r.machine_id, r.input_item_id, r.input_category, o.name_en AS output_name, o.id AS output_id, r.time_minutes, r.price_formula, r.input_qty
       FROM processing_rule r JOIN item o ON o.id = r.output_item_id`),
     query<AnimalInfo>(`SELECT a.id, a.name_en, a.name_th, a.building, a.building_level, a.price, a.produce_item_id AS produce_id, p.name_en AS produce_name,
-        p.sell_price AS produce_price, a.produce_days, ${IMG('a.image_id')} AS img
-      FROM animal a JOIN item p ON p.id = a.produce_item_id WHERE a.price IS NOT NULL AND a.building IN ('Coop','Barn')`),
+        p.sell_price AS produce_price, a.produce_days, ${IMG('a.image_id')} AS img, a.deluxe_item_id AS deluxe_id, x.name_en AS deluxe_name, x.sell_price AS deluxe_price
+      FROM animal a JOIN item p ON p.id = a.produce_item_id LEFT JOIN item x ON x.id = a.deluxe_item_id WHERE a.price IS NOT NULL AND a.building IN ('Coop','Barn')`),
     query<{ id: string; name_en: string; price: number | null; buy: string | null; img: string | null }>(`SELECT i.id, i.name_en,
         (SELECT min(price) FROM shop_price WHERE item_id = i.id AND ${SHOP_FILTER}) AS price,
         (SELECT group_concat(shop || ' ' || price || ' ' || currency, ' · ') FROM shop_price WHERE item_id = i.id) AS buy, ${IMG('i.image_id')} AS img
@@ -176,19 +176,37 @@ export function processOptions(d: CalcData, s: SaveData, c: CropInfo): ProcessOp
 }
 
 /* ---------- สัตว์ ---------- */
-export type AnimalRow = { a: AnimalInfo; sell: number | null; proc: { name: string; perDay: number; machine: string } | null; payback: number | null; locked: boolean }
+export type AnimalRow = { a: AnimalInfo; sell: number | null; proc: { name: string; perDay: number; machine: string } | null; payback: number | null; locked: boolean; deluxePct: number }
+/** โอกาสได้ผลผลิตพิเศษ เมื่อมิตรภาพและอารมณ์เต็ม · โชคประจำวันเฉลี่ย 0 (สูตรจากหน้า Animals ในวิกิ) */
+export function deluxeChance(d: CalcData, a: AnimalInfo): number {
+  if (!a.deluxe_id) return 0
+  const f = K(d, 'animal_friendship_max'), m = K(d, 'animal_mood_max'), thr = K(d, 'animal_mood_high_threshold'), mod = K(d, 'animal_mood_high_modifier')
+  if ([f, m, thr, mod].some((v) => v == null)) return 0
+  const score = f + m * (m > thr ? mod : 0)
+  const div = a.id === 'duck' ? K(d, 'animal_deluxe_divisor_duck') : a.id === 'rabbit' ? K(d, 'animal_deluxe_divisor_rabbit') : a.deluxe_id.startsWith('large_') && f >= (K(d, 'animal_large_min_friendship') ?? Infinity) ? K(d, 'animal_large_divisor') : null
+  return div ? Math.min(1, score / div) : 0
+}
 export function animalRows(d: CalcData, s: SaveData, kind: 'Coop' | 'Barn'): AnimalRow[] {
   const b = bonus(d, s)
   const levels = s.animal_housing[kind === 'Coop' ? 'coop' : 'barn']
   const top = levels.length ? Math.max(...levels) : 0
   return d.animals.filter((a) => a.building === kind).map((a) => {
     const days = a.produce_days
-    const sell = a.produce_price == null || !days ? null : Math.round((a.produce_price * b.animal) / days)
-    const r = d.rules.find((x) => x.input_item_id === a.produce_id)
-    const pp = r ? applyFormula(r.price_formula, a.produce_price) : null
-    const proc = r && pp != null && days ? { name: r.output_name, perDay: Math.round(Math.floor(pp * b.artisan + 1e-6) / r.input_qty / days), machine: r.machine_id } : null
+    const p = deluxeChance(d, a)
+    const mix = (base: number | null, lux: number | null) => (base == null ? null : lux == null ? base : (1 - p) * base + p * lux)
+    const sellPer = mix(a.produce_price, a.deluxe_price)
+    const sell = sellPer == null || !days ? null : Math.round((sellPer * b.animal) / days)
+    const procOf = (id: string | null, price: number | null) => {
+      const r = id ? d.rules.find((x) => x.input_item_id === id) : undefined
+      const pp = r ? applyFormula(r.price_formula, price) : null
+      return r && pp != null ? { r, v: Math.floor(pp * b.artisan + 1e-6) / r.input_qty } : null
+    }
+    const pb = procOf(a.produce_id, a.produce_price), pl = procOf(a.deluxe_id, a.deluxe_price)
+    // ผลผลิตพิเศษที่แปรรูปไม่ได้ (เช่น Duck Feather) ขายสดแทน
+    const procPer = pb ? mix(pb.v, p ? (pl?.v ?? (a.deluxe_price ?? 0) * b.animal) : null) : null
+    const proc = pb && procPer != null && days ? { name: pb.r.output_name, perDay: Math.round(procPer / days), machine: pb.r.machine_id } : null
     const best = Math.max(sell ?? 0, proc?.perDay ?? 0)
-    return { a, sell, proc, locked: a.building_level > top, payback: best > 0 ? Math.ceil(a.price / best) : null }
+    return { a, sell, proc, deluxePct: Math.round(p * 100), locked: a.building_level > top, payback: best > 0 ? Math.ceil(a.price / best) : null }
   }).sort((x, y) => Number(x.locked) - Number(y.locked) || Math.max(y.proc?.perDay ?? 0, y.sell ?? 0) - Math.max(x.proc?.perDay ?? 0, x.sell ?? 0))
 }
 export function housingCap(d: { c: Record<string, number> }, s: SaveData, k: 'coop' | 'barn'): number | null {
