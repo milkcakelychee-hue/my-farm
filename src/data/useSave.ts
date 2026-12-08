@@ -52,3 +52,12 @@ export function useDraft(s: SaveData | null) {
     reset: () => setD(null),
   }
 }
+
+/** สลับไปใช้เซฟอื่น */
+export async function switchSave(id: string) {
+  const s = (await listSaves()).find((x) => x.id === id)
+  if (!s) return
+  await setActiveId(id)
+  current = s
+  subs.forEach((f) => f(s))
+}

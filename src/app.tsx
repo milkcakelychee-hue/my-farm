@@ -170,28 +170,14 @@ function StorageTest() {
   )
 }
 
-/* ---------- หน้ารวมของขั้น 0 ใต้แท็บเพิ่มเติม ---------- */
 type Sub = string
-function Stage0Menu({ go }: { go: (s: Sub) => void }) {
-  return (
-    <Page title="เพิ่มเติม" sub="หน้าตรวจของขั้น 0–1 (ชั่วคราว)">
-      <Card gap={8}>
-        <SecondaryButton onClick={() => go('components')}>ตัวอย่างคอมโพเนนต์ (บอร์ด 33)</SecondaryButton>
-        <SecondaryButton onClick={() => go('states')}>ตัวอย่างสถานะ (บอร์ด 34)</SecondaryButton>
-        <SecondaryButton onClick={() => go('splash')}>Splash (บอร์ด 36)</SecondaryButton>
-        <SecondaryButton onClick={() => go('storage')}>ทดสอบที่เก็บข้อมูล</SecondaryButton>
-        <SecondaryButton onClick={() => go('data')}>ข้อมูลขั้น 1 (10 พืช + สำรอง/กู้)</SecondaryButton>
-      </Card>
-    </Page>
-  )
-}
-
 function parseHash(): { tab: number; sub?: Sub } {
   const m = location.hash.match(/^#\/(\d)(?:\/(.+))?/)
   return m ? { tab: Math.min(4, +m[1]), sub: m[2] } : { tab: 0 }
 }
 
 import { useIconsReady } from './data/icons'
+import { More } from './more'
 export function App() {
   useIconsReady()
   const [route, setRoute] = useState(parseHash)
@@ -240,7 +226,7 @@ export function App() {
   else if (route.sub === 'states') body = <StatesDemo />
   else if (route.sub === 'storage') body = <StorageTest />
   else if (route.sub === 'data') body = <Stage1Data />
-  else if (route.tab === 4) body = <Stage0Menu go={(s) => nav(4, s)} />
+  else if (route.tab === 4) body = <More />
   else body = (
     <Page title={TAB_LABELS[route.tab]}>
       <EmptyState title="ยังไม่ได้สร้างหน้านี้" body="หน้านี้จะทำในขั้นถัดไป" />

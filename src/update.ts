@@ -10,6 +10,7 @@ const busy = () => {
 }
 
 let pending = false
+let regRef: ServiceWorkerRegistration | null = null
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
@@ -18,6 +19,7 @@ const updateSW = registerSW({
   },
   onRegisteredSW(_url, reg) {
     if (!reg) return
+    regRef = reg
     const check = () => { if (navigator.onLine) reg.update().catch(() => {}) }
     setInterval(check, 60_000) // ตัวเสริม — iOS หยุดตัวจับเวลาตอนอยู่เบื้องหลัง
     document.addEventListener('visibilitychange', () => {
@@ -34,3 +36,12 @@ function tryApply() {
 // ออกจากหน้าฟอร์ม / เลิกพิมพ์ → อัปเดตที่รออยู่
 addEventListener('hashchange', tryApply)
 document.addEventListener('focusout', () => setTimeout(tryApply, 300))
+
+/** ปุ่ม "เช็คอัปเดต": คืน true ถ้าเจอเวอร์ชันใหม่ (แอปจะรีเฟรชเอง) */
+export async function checkUpdateNow(): Promise<boolean> {
+  if (!regRef || !navigator.onLine) return false
+  await regRef.update().catch(() => {})
+  await new Promise((r) => setTimeout(r, 1500))
+  if (pending) { updateSW(true); return true }
+  return !!regRef.installing || !!regRef.waiting
+}
