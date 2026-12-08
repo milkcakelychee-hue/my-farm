@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
 import { useDraft, useSave } from './data/useSave'
 import type { HouseLevel } from './data/save'
+import { animalRows, useCalcData } from './data/calc'
 import { capacity, HOUSE_KEYS, HOUSE_NAMES, useFarmData } from './data/farmdata'
 import { Back, Label, NA, Pic, Primary, SaveBar, Sheet, Stepper } from './kit'
 
@@ -17,6 +18,7 @@ export function AnimalHousing2() {
   const s0 = useSave()
   const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
+  const cd = useCalcData()
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
   const [where, setWhere] = useState('')   // การ์ดที่แก้ล่าสุด → ปุ่มบันทึกอยู่ในการ์ดนั้น
   const [pick, setPick] = useState<{ k: K; i: number } | null>(null)
@@ -72,6 +74,17 @@ export function AnimalHousing2() {
                     </div>
                   ))}
                   {(c == null || used < c) && <button onClick={() => setPick({ k, i })} style={{ height: 40, borderRadius: 10, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 13, fontWeight: 700 }}>+ เลือกสัตว์</button>}
+                  {(() => {
+                    const r = cd && !(cd instanceof Error) ? animalRows(cd, s, k === 'coop' ? 'Coop' : 'Barn').find((x) => x.a.building_level <= lvl) : undefined
+                    if (!r) return null
+                    const v = Math.max(r.sell ?? 0, r.proc?.perDay ?? 0), proc = (r.proc?.perDay ?? -1) > (r.sell ?? -1)
+                    return <a href="#/3/animals" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, background: '#F4FAF4', border: '1px solid #CFE6CF', textDecoration: 'none', color: 'var(--ink)' }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--good)', color: '#FFF', borderRadius: 8, padding: '1px 7px', flexShrink: 0 }}>แนะนำ</span>
+                      <Pic id={`img_animal_${r.a.id}`} size={24} r={6} frame={false} />
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}><b>{r.a.name_en}</b> <span style={{ color: 'var(--good)', fontWeight: 700 }}>+{v}g/วัน/ตัว</span>{proc && r.proc ? <span style={{ color: 'var(--mute)' }}> · ทำ {r.proc.name}</span> : null}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--good)', flexShrink: 0 }}>ดูทั้งหมด ›</span>
+                    </a>
+                  })()}
                 </>
               })()}
               {where === `${k}${i}` && <SaveBar inline dirty={dirty} onSave={save} />}
