@@ -2,7 +2,7 @@
 // ทุกตัวเลขมาจากฐานข้อมูลเกม + เซฟ · ตัวเลขรวมโบนัสอาชีพที่ตั้งไว้ (Blue เลือก "รวมโบนัสแล้ว + ป้ายบอก")
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
-import { updateSave, useSave } from './data/useSave'
+import { updateSave, useDraft, useSave } from './data/useSave'
 import {
   animalRows, bestValue, profShort, bonus, daysLeft, freshPlan, groupOf, housingCap, processOptions, useCalcData, qualityFactor,
   type CalcData, type FreshRow, type Group, type Profession,
@@ -54,17 +54,32 @@ const DESC: Record<Group, string> = { once: 'เก็บครั้งเด�
 const GROUPS: [Group, string][] = [['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำได้'], ['flower', 'ไม้ดอก']]
 
 /** แผนซื้อเมล็ด = พืชอันดับ 1 ของแต่ละกลุ่ม (เปลี่ยนเองได้ในหน้าแผน) */
-function seedPlan(rows: FreshRow[], tiles: Record<Group, number>, pick: Partial<Record<Group, string>>) {
+/** ช่องที่แบ่งให้แต่ละพืชในกลุ่ม: ตามที่ผู้ใช้แบ่งไว้ ไม่งั้นให้พืชที่เลือก/แนะนำเต็มกลุ่ม */
+function allocOf(rows: FreshRow[], tiles: Record<Group, number>, calc: SaveData['calc'], g: Group): Record<string, number> {
+  const opts = rows.filter((r) => r.group === g && r.crop.seed_price != null && bestValue(r) > -Infinity)
+  const saved = calc?.alloc?.[g]
+  if (saved) {
+    const out: Record<string, number> = {}; let left = tiles[g]
+    for (const [id, v] of Object.entries(saved)) if (v > 0 && left > 0 && opts.some((o) => o.crop.id === id)) { out[id] = Math.min(v, left); left -= out[id] }
+    return out
+  }
+  const r = opts.find((x) => x.crop.id === calc?.pick?.[g]) ?? opts.find((x) => bestValue(x) > 0) ?? opts[0]
+  return r && tiles[g] ? { [r.crop.id]: tiles[g] } : {}
+}
+function seedPlan(rows: FreshRow[], tiles: Record<Group, number>, calc: SaveData['calc']) {
   return GROUPS.flatMap(([g, label]) => {
     const opts = rows.filter((r) => r.group === g && r.crop.seed_price != null && bestValue(r) > -Infinity)
-    const r = opts.find((x) => x.crop.id === pick[g]) ?? opts.find((x) => bestValue(x) > 0) ?? opts[0]
-    if (!r || !tiles[g]) return []
-    // โตครั้งเดียว: ต้องซื้อเมล็ดใหม่ทุกรอบ · เก็บซ้ำ: ซื้อครั้งเดียว
-    const rounds = r.crop.regrow_days ? 1 : Math.max(1, r.harvests)
-    const fert = r.best === 'fert' && r.bestFert?.price != null ? r.bestFert : null
-    const bags = tiles[g] * rounds
-    const fertCost = fert ? tiles[g] * fert.price! : 0
-    return [{ g, label, row: r, opts, tiles: tiles[g], rounds, bags, seedCost: bags * (r.crop.seed_price ?? 0), fert, fertCost, cost: bags * (r.crop.seed_price ?? 0) + fertCost }]
+    return Object.entries(allocOf(rows, tiles, calc, g)).flatMap(([id, cnt]) => {
+      const r = opts.find((o) => o.crop.id === id)
+      if (!r || !cnt) return []
+      // โตครั้งเดียว: ต้องซื้อเมล็ดใหม่ทุกรอบ · เก็บซ้ำ: ซื้อครั้งเดียว
+      const rounds = r.crop.regrow_days ? 1 : Math.max(1, r.harvests)
+      const fert = r.best === 'fert' && r.bestFert?.price != null ? r.bestFert : null
+      const bags = cnt * rounds
+      const fertCost = fert ? cnt * fert.price! : 0
+      const profit = tiles[g] ? Math.round(bestValue(r) * cnt / tiles[g]) : 0
+      return [{ g, label, row: r, opts, tiles: cnt, rounds, bags, seedCost: bags * (r.crop.seed_price ?? 0), fert, fertCost, profit, cost: bags * (r.crop.seed_price ?? 0) + fertCost }]
+    })
   })
 }
 
@@ -77,7 +92,7 @@ export function Calculate() {
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
   const rows = freshPlan(d, s, tiles, fertOf(d, s)?.id ?? null)
   const top = rows.find((r) => r.group === 'once') ?? rows[0]
-  const plan = seedPlan(rows, tiles, {})
+  const plan = seedPlan(rows, tiles, s.calc)
   const cost = plan.reduce((x, p) => x + p.cost, 0)
   const cc = housingCap(fd, s, 'coop'), cb = housingCap(fd, s, 'barn')
   const animalsTop = (['Barn', 'Coop'] as const).map((k) => ({ k, r: animalRows(d, s, k)[0] })).filter((x) => x.r).sort((x, y) => (y.r.proc?.perDay ?? y.r.sell ?? 0) - (x.r.proc?.perDay ?? x.r.sell ?? 0))[0]
@@ -187,6 +202,8 @@ export function AdvisorFresh() {
   const a = useAll()
   const [pickFert, setPickFert] = useState(false)
   const [cmp, setCmp] = useState<string | null>(null)
+  const dr = useDraft(a?.s ?? null)
+  const [where, setWhere] = useState<Group | null>(null)
   const [sel, setSel] = useState<string[] | null>(null)
   const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a) return <Loading />
@@ -198,9 +215,10 @@ export function AdvisorFresh() {
   const ct = { flower: tiles.flower || base, once: tiles.once || base, regrow: tiles.regrow || base }
   const rows = freshPlan(d, s, ct)
   const grp = GROUPS
-  const pick = s.calc?.pick ?? {}
-  const chosen = Object.fromEntries(seedPlan(rows, ct, pick).map((p) => [p.g, p.row.crop.id])) as Partial<Record<Group, string>>
-  const choose = (g: Group, id: string) => updateSave((x) => ({ ...x, calc: { ...x.calc, pick: { ...x.calc?.pick, [g]: id } } }))
+  const cur = dr.cur ?? s
+  const al = (g: Group) => allocOf(rows, tiles, cur.calc, g)
+  const used = (g: Group) => Object.values(al(g)).reduce((x, v) => x + v, 0)
+  const setN = (g: Group, id: string, v: number) => { setWhere(g); dr.upd((x) => ({ ...x, calc: { ...x.calc, alloc: { ...x.calc?.alloc, [g]: { ...allocOf(rows, tiles, x.calc, g), [id]: v } } } })) }
   const cf = cmp ? d.fertilizers.find((f) => f.id === cmp) ?? null : null
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -272,6 +290,12 @@ export function AdvisorFresh() {
                 </span>
                 <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, background: '#FFF', borderRadius: 999, padding: '4px 10px', border: '1px solid var(--line2)' }}>{ct[g]} ช่อง{tiles[g] ? '' : ' (สมมติ)'}</span>
               </div>
+              {tiles[g] > 0 && (() => { const u = used(g); return <div style={{ background: '#FFF', borderRadius: 12, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}><span>แบ่งปลูกแล้ว <b>{u}/{tiles[g]}</b> ช่อง</span><span style={{ color: u < tiles[g] ? 'var(--accent-ink)' : 'var(--good)', fontWeight: 700 }}>{u < tiles[g] ? `ว่าง ${tiles[g] - u} ช่อง` : 'ครบแล้ว'}</span></span>
+                <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--line)' }}>{Object.entries(al(g)).map(([id, v], j) => <span title={id} style={{ flex: v, background: COL[g], opacity: 1 - j * 0.28 }} />)}{u < tiles[g] && <span style={{ flex: tiles[g] - u }} />}</div>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', fontSize: 11, color: 'var(--ink2)' }}>{Object.entries(al(g)).map(([id, v], j) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g], opacity: 1 - j * 0.28 }} />{rows.find((x) => x.crop.id === id)?.crop.name_en} {v}</span>)}</span>
+                {where === g && <K.SaveBar inline dirty={dr.dirty} onSave={dr.save} />}
+              </div> })()}
               {!tiles[g] && <span style={{ fontSize: 11, color: 'var(--mute)', marginTop: -6, padding: '0 2px' }}>ยังไม่ได้ตั้งแปลงกลุ่มนี้ใน My Farm · คิดเทียบเป็น {ct[g]} ช่อง</span>}
               {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
               {(more[g] ? rs : rs.slice(0, 3)).map((r, i) => {
@@ -296,9 +320,18 @@ export function AdvisorFresh() {
                         : <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />}
                     </div>
                     {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(ct[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
-                    {!neg && (chosen[g] === r.crop.id
-                      ? <span style={{ minHeight: 40, borderRadius: 12, background: 'var(--ink)', color: '#FFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓ เลือกปลูกอันนี้แล้ว</span>
-                      : <button onClick={() => choose(g, r.crop.id)} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>เลือกปลูกอันนี้</button>)}
+                    {!neg && tiles[g] > 0 && (() => {
+                      const v = al(g)[r.crop.id] ?? 0
+                      const free = tiles[g] - used(g)
+                      if (!v) return <button disabled={!free} onClick={() => setN(g, r.crop.id, free)} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: free ? 'var(--ink)' : 'var(--mute)' }}>{free ? `+ ปลูกอันนี้ (${free} ช่องที่ว่าง)` : 'ช่องเต็มแล้ว · ลดพืชอื่นก่อน'}</button>
+                      return <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ink)', color: '#FFF', borderRadius: 12, padding: '6px 8px 6px 12px' }}>
+                        <span style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>✓ ปลูก</span>
+                        <span style={{ background: '#FFF', borderRadius: 10, color: 'var(--ink)' }}><K.Stepper label="ช่อง" value={v} min={0} max={v + free} onChange={(x) => setN(g, r.crop.id, x)} /></span>
+                        <span style={{ fontSize: 12 }}>ช่อง</span>
+                        {free > 0 && <button onClick={() => setN(g, r.crop.id, v + free)} style={{ height: 30, padding: '0 10px', borderRadius: 15, border: 0, background: 'rgba(255,255,255,.18)', color: '#FFF', fontSize: 12, fontWeight: 700 }}>เต็ม</button>}
+                        <button aria-label="เอาออก" onClick={() => setN(g, r.crop.id, 0)} style={{ width: 30, height: 30, borderRadius: 15, border: 0, background: 'rgba(255,255,255,.18)', color: '#FFF', fontSize: 14 }}>✕</button>
+                      </div>
+                    })()}
                   </div>
                 )
               })}
@@ -309,15 +342,17 @@ export function AdvisorFresh() {
         <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · พืชโตครั้งเดียวนับปลูกซ้ำหลายรอบในฤดู (ค่าเมล็ดทุกรอบ ค่าปุ๋ยครั้งเดียว) · คิดเฉพาะที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
         <div style={{ border: '1.5px solid var(--ink)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 800 }}>สรุปที่เลือกปลูก</span>
-          {grp.filter(([g]) => tiles[g] > 0).map(([g, label]) => {
-            const r = rows.find((x) => x.crop.id === chosen[g] && x.group === g)
-            return <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 3, background: COL[g] }} /><span style={{ width: 84, color: 'var(--mute)' }}>{label}</span>
-              {r ? <><K.Pic id={`img_${r.crop.id}`} size={22} r={5} frame={false} /><b style={{ flex: 1 }}>{r.crop.name_en}</b><span style={{ color: 'var(--ink2)' }}>{tiles[g]} ช่อง</span></> : <span style={{ color: 'var(--mute)' }}>{NA}</span>}
-            </span>
-          })}
+          {grp.filter(([g]) => tiles[g] > 0).map(([g, label]) => (
+            <div style={{ display: 'flex', gap: 8, fontSize: 13 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: COL[g], marginTop: 5 }} /><span style={{ width: 84, color: 'var(--mute)' }}>{label}</span>
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {Object.entries(al(g)).map(([id, v]) => { const r = rows.find((x) => x.crop.id === id); return <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><K.Pic id={`img_${id}`} size={20} r={5} frame={false} /><b style={{ flex: 1 }}>{r?.crop.name_en ?? id}</b><span style={{ color: 'var(--ink2)' }}>{v} ช่อง</span></span> })}
+                {used(g) < tiles[g] && <span style={{ color: 'var(--accent-ink)', fontSize: 12 }}>ว่าง {tiles[g] - used(g)} ช่อง</span>}
+              </span>
+            </div>
+          ))}
           {grp.every(([g]) => !tiles[g]) && <span style={{ fontSize: 12, color: 'var(--mute)' }}>ยังไม่มีช่องปลูก · ไปตั้งแปลงที่ My Farm ก่อน</span>}
-          <K.Primary onClick={() => goCalc('seeds')}>ไปแผนซื้อเมล็ด →</K.Primary>
+          <K.Primary onClick={() => { dr.save(); goCalc('seeds') }}>{dr.dirty ? 'บันทึกแล้วไปแผนซื้อเมล็ด →' : 'ไปแผนซื้อเมล็ด →'}</K.Primary>
         </div>
       </div>
     </div>
@@ -400,16 +435,20 @@ export function AdvisorProcess() {
 /* ---------- 24b · แผนซื้อเมล็ด ---------- */
 export function SeedPlan() {
   const a = useAll()
-  const [sheet, setSheet] = useState<Group | null>(null)
+  const [sheet, setSheet] = useState<string | null>(null)
   const [added, setAdded] = useState(false)
   if (!a) return <Loading />
   const { s, d } = a
   const t = farmTiles(s)
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
   const rows = freshPlan(d, s, tiles, null)
-  const pick = s.calc?.pick ?? {}
-  const setPick = (pk: Partial<Record<Group, string>>) => updateSave((x) => ({ ...x, calc: { ...x.calc, pick: pk } }))
-  const plan = seedPlan(rows, tiles, pick)
+  const swap = (g: Group, from: string, to: string) => updateSave((x) => {
+    const cur = allocOf(rows, tiles, x.calc, g); const v = cur[from] ?? 0; const nx: Record<string, number> = {}
+    for (const [k, c] of Object.entries(cur)) if (k !== from) nx[k] = c
+    nx[to] = (nx[to] ?? 0) + v
+    return { ...x, calc: { ...x.calc, alloc: { ...x.calc?.alloc, [g]: nx } } }
+  })
+  const plan = seedPlan(rows, tiles, s.calc)
   const total = plan.reduce((x, p) => x + p.cost, 0)
   const first = plan.reduce((x, p) => x + p.tiles * (p.row.crop.seed_price ?? 0) + p.fertCost, 0)
   const profit = plan.reduce((x, p) => x + bestValue(p.row), 0)
@@ -423,7 +462,7 @@ export function SeedPlan() {
     ])] }))
     setAdded(true)
   }
-  const sp = sheet ? plan.find((p) => p.g === sheet) : null
+  const sp = sheet ? plan.find((p) => `${p.g}|${p.row.crop.id}` === sheet) : null
   const row = (l: string, v: string, b?: boolean) => <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: b ? 700 : 400, color: b ? 'var(--ink)' : 'var(--ink2)' }}><span>{l}</span><span>{v}</span></span>
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -444,7 +483,7 @@ export function SeedPlan() {
               <span style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>{p.label}</span>
               <span style={{ fontSize: 12, fontWeight: 700, background: '#FFF', borderRadius: 999, padding: '4px 10px', border: '1px solid var(--line2)' }}>{p.tiles} ช่อง</span>
             </span>
-            <button onClick={() => setSheet(p.g)} style={{ background: '#FFF', border: '1px solid var(--line2)', borderRadius: 14, padding: 10, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'var(--ink)' }}>
+            <button onClick={() => setSheet(`${p.g}|${p.row.crop.id}`)} style={{ background: '#FFF', border: '1px solid var(--line2)', borderRadius: 14, padding: 10, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'var(--ink)' }}>
               <K.Pic id={`img_${p.row.crop.seed_id}`} size={40} r={9} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{p.row.crop.seed_name}</span>
@@ -467,7 +506,7 @@ export function SeedPlan() {
       {sp && <K.Sheet title={`เลือก${sp.label}`} onClose={() => setSheet(null)}>
         {sp.opts.map((o) => {
           const on = o.crop.id === sp.row.crop.id
-          return <button onClick={() => { setPick({ ...pick, [sp.g]: o.crop.id }); setSheet(null) }} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: on ? '#FFF4EF' : 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', textAlign: 'left', color: 'var(--ink)' }}>
+          return <button onClick={() => { swap(sp.g, sp.row.crop.id, o.crop.id); setSheet(null) }} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: on ? '#FFF4EF' : 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', textAlign: 'left', color: 'var(--ink)' }}>
             <K.Pic id={`img_${o.crop.id}`} size={32} r={8} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><b style={{ fontSize: 14 }}>{o.crop.name_en}</b><span style={{ fontSize: 11, color: 'var(--mute)' }}>{o.crop.name_th ?? NA} · เมล็ด {n(o.crop.seed_price ?? 0)}g</span></span>
             <span style={{ fontSize: 13, fontWeight: 700, color: bestValue(o) > 0 ? 'var(--good)' : 'var(--accent-ink)' }}>{sg(bestValue(o))}</span>

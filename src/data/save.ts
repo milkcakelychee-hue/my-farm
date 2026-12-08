@@ -42,7 +42,7 @@ export interface SaveData {
   house_animals: { coop: Record<string, number>[]; barn: Record<string, number>[] }  // ตรงกับ animal_housing ทีละหลัง: animal.id -> จำนวนตัว
   buildings: Record<string, number>                // building.id -> จำนวนที่สร้างแล้ว (ไม่รวม Coop/Barn)
   skills: { levels: Record<SkillName, number>; professions: string[] }   // professions = profession.id ที่เลือก
-  calc?: { fertilizer?: string; pick?: { flower?: string; once?: string; regrow?: string } }                  // ปุ๋ยที่ใช้คำนวณ (item id)
+  calc?: { fertilizer?: string; pick?: { flower?: string; once?: string; regrow?: string }; alloc?: { flower?: Record<string, number>; once?: Record<string, number>; regrow?: Record<string, number> } }                  // ปุ๋ยที่ใช้คำนวณ (item id)
   ginger_island: boolean
   todos: Todo[]
   tool_levels: Record<string, number>              // ชื่อเครื่องมือ -> ขั้นที่มี (0 = เริ่มต้น, 1 = ขั้นแรกในตาราง tool_upgrade ...)
