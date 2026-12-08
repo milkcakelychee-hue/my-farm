@@ -20,6 +20,7 @@ export function Today() {
   const s = useSave()
   const fd = useFarmData()
   const [events, setEvents] = useState<Ev[] | null>(null)
+  const [showDone, setShowDone] = useState(false)
   const [view, setView] = useState<number | null>(null)          // วันที่กำลังดู (dayIndex) · null = วันในเซฟ
   const [saves, setSaves] = useState<SaveData[] | null>(null)
   const [, bump] = useState(0)
@@ -144,6 +145,25 @@ export function Today() {
             </label>
           ))}
         </div>
+        {isToday && (() => {
+          const fl = s.todos.filter((t) => !t.due)
+          if (!fl.length) return null
+          const open = fl.filter((t) => t.status === 'open'), fin = fl.filter((t) => t.status === 'done')
+          const item = (t: Todo) => (
+            <label style={{ minHeight: 48, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)' }}>
+              <input type="checkbox" checked={t.status === 'done'} onChange={() => toggle(t.id)} style={{ width: 22, height: 22, accentColor: 'var(--accent)', margin: 0 }} />
+              <span style={{ flex: 1, fontSize: 15, fontWeight: 500, textDecoration: t.status === 'done' ? 'line-through' : 'none', color: t.status === 'done' ? 'var(--mute)' : 'var(--ink)' }}>{t.title}</span>
+            </label>
+          )
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <H2 right={<span style={{ fontSize: 13, color: 'var(--soft)' }}>เหลือ {open.length}</span>}>งานไม่กำหนดวัน</H2>
+              {open.length === 0 ? <span style={{ fontSize: 13, color: 'var(--mute)', padding: '8px 0' }}>ทำครบแล้ว</span> : open.map(item)}
+              {fin.length > 0 && <button onClick={() => setShowDone(!showDone)} style={{ alignSelf: 'flex-start', marginTop: 8, height: 32, padding: '0 12px', borderRadius: 16, border: '1px solid var(--line2)', background: '#FFF', fontSize: 12, fontWeight: 700, color: 'var(--soft)' }}>{showDone ? 'ซ่อนที่เสร็จแล้ว' : `ดูที่เสร็จแล้ว (${fin.length})`}</button>}
+              {showDone && fin.map(item)}
+            </div>
+          )
+        })()}
       </div>
 
 
