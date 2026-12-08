@@ -103,8 +103,8 @@ export type Group = 'flower' | 'once' | 'regrow'
 export const groupOf = (c: CropInfo): Group => (c.category === 'Flower' ? 'flower' : c.regrow_days ? 'regrow' : 'once')
 /** ปุ๋ยทุกชนิดจาก DB · kind: quality = เพิ่มคุณภาพ, speed = โตเร็วขึ้น, none = ไม่มีผลกับกำไร (เช่น Retaining Soil เมื่อมีสปริงเกลอร์) · price = ราคาเงินถูกสุด (null = ซื้อด้วยเงินไม่ได้) */
 export type Fert = { id: string; name_en: string; price: number | null; buy: string | null; img: string | null; kind: 'quality' | 'speed' | 'none'; level: number | null; pct: number | null }
-export type FertOpt = { fert: Fert; value: number; harvests: number; lastDay: number }
-export type FreshRow = { crop: CropInfo; group: Group; harvests: number; lastDay: number; plain: number; fert: number | null; best: 'plain' | 'fert'; bestFert: Fert | null; opts: FertOpt[] }
+export type FertOpt = { fert: Fert; value: number; harvests: number; lastDay: number; g: number }
+export type FreshRow = { crop: CropInfo; group: Group; harvests: number; lastDay: number; plain: number; fert: number | null; best: 'plain' | 'fert'; bestFert: Fert | null; opts: FertOpt[]; g: number }
 
 export function daysLeft(s: SaveData) { return 28 - s.date.day }
 /** วันที่ต้องใช้โตเมื่อมีโบนัสโตเร็ว (Agriculturist) — ปัดขึ้นจำนวนวันที่ลดได้ */
@@ -129,10 +129,10 @@ export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>
       // ปุ๋ยอยู่ในดินทั้งฤดู จึงจ่ายค่าปุ๋ยครั้งเดียวต่อช่อง
       if (c.regrow_days) {
         const harvests = 1 + Math.floor((left - g) / c.regrow_days)
-        return { harvests, lastDay: s.date.day + g + (harvests - 1) * c.regrow_days, value: Math.round(n * (harvests * perHarvest(q) - c.seed_price! - cost)) }
+        return { g, harvests, lastDay: s.date.day + g + (harvests - 1) * c.regrow_days, value: Math.round(n * (harvests * perHarvest(q) - c.seed_price! - cost)) }
       }
       const harvests = Math.floor(left / g)
-      return { harvests, lastDay: s.date.day + harvests * g, value: Math.round(n * (harvests * (perHarvest(q) - c.seed_price!) - cost)) }
+      return { g, harvests, lastDay: s.date.day + harvests * g, value: Math.round(n * (harvests * (perHarvest(q) - c.seed_price!) - cost)) }
     }
     const base = calc(b.speed, qPlain, 0)
     const opts: FertOpt[] = []
@@ -148,7 +148,7 @@ export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>
     const plain = base?.value ?? -Infinity
     const best = top && top.value > plain ? 'fert' : 'plain'
     const ref = best === 'fert' ? top! : base!
-    out.push({ crop: c, group: grp, harvests: ref.harvests, lastDay: ref.lastDay, plain, fert: top?.value ?? null, best, bestFert: top?.fert ?? null, opts })
+    out.push({ crop: c, group: grp, harvests: ref.harvests, lastDay: ref.lastDay, plain, fert: top?.value ?? null, best, bestFert: top?.fert ?? null, opts, g: ref.g })
   }
   const val = (r: FreshRow) => Math.max(r.plain, r.fert ?? -Infinity)
   return out.sort((a, z) => val(z) - val(a))

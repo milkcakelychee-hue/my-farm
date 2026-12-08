@@ -153,6 +153,32 @@ function CHead({ title, s, d }: { title: string; s: SaveData; d: CalcData }) {
 const advHeader = (s: SaveData) => `${s.date.season} · วันที่ ${s.date.day} · เหลือ ${daysLeft(s)} วัน`
 
 /* ---------- 24 · แนะนำปลูก · ปลูกสด ---------- */
+/** อธิบายว่าปลูก/เก็บกี่รอบ วันไหน — ตามแบบที่ชนะ (ปลูกเปล่าหรือปุ๋ยที่ดีสุด) */
+function Rounds({ r, day, season }: { r: FreshRow; day: number; season: string }) {
+  const regrow = r.crop.regrow_days
+  const plant = regrow ? [day] : Array.from({ length: r.harvests }, (_, i) => day + i * r.g)
+  const harvest = regrow ? Array.from({ length: r.harvests }, (_, i) => day + r.g + i * regrow) : plant.map((p) => p + r.g)
+  const how = r.best === 'fert' && r.bestFert ? `ใส่ ${r.bestFert.name_en}` : 'ปลูกเปล่า'
+  const chip = (d: number, kind: 'p' | 'h') => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 7px', borderRadius: 11, fontSize: 11, fontWeight: 700, background: kind === 'p' ? 'var(--fill)' : '#EAF4EA', color: kind === 'p' ? 'var(--ink2)' : 'var(--good)' }}>
+      {kind === 'p' ? '🌱' : '🧺'} {d > 28 ? `${d - 28}*` : d}
+    </span>
+  )
+  return (
+    <div style={{ background: 'var(--fill2)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontSize: 12, fontWeight: 700 }}>
+        {regrow ? `ปลูกครั้งเดียว · โต ${r.g} วัน แล้วเก็บซ้ำทุก ${regrow} วัน = เก็บ ${r.harvests} ครั้ง` : `ปลูก ${r.harvests} รอบ · รอบละ ${r.g} วัน (${r.harvests} × ${r.g} = ${r.harvests * r.g} วัน)`}
+      </span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+        <K.SIcon s={season} size={14} />
+        {regrow ? <>{chip(plant[0], 'p')}<span style={{ fontSize: 11, color: 'var(--mute)' }}>→</span>{harvest.map((h) => chip(h, 'h'))}</>
+          : plant.map((p, i) => <>{i > 0 && <span style={{ fontSize: 11, color: 'var(--mute)' }}>→</span>}{chip(p, 'p')}{chip(harvest[i], 'h')}</>)}
+      </div>
+      <span style={{ fontSize: 11, color: 'var(--mute)' }}>🌱 วันปลูก · 🧺 วันเก็บ{regrow ? '' : ' · เก็บแล้วปลูกใหม่วันเดียวกัน'} · {how}{r.best === 'fert' && r.bestFert?.kind === 'speed' ? ' ทำให้โตเร็วขึ้น' : ''}</span>
+    </div>
+  )
+}
+
 export function AdvisorFresh() {
   const a = useAll()
   const [pickFert, setPickFert] = useState(false)
@@ -214,6 +240,7 @@ export function AdvisorFresh() {
                       </span>
                       <span style={{ fontSize: 11, fontWeight: 700, color: neg ? 'var(--accent-ink)' : r.best === 'fert' && diff ? 'var(--good)' : 'var(--mute)', textAlign: 'right' }}>{neg ? 'ไม่คุ้มปลูก' : r.best === 'fert' && diff ? `ใส่ ${r.bestFert?.name_en} ${sg(diff)}` : 'ไม่ต้องใส่ปุ๋ย'}</span>
                     </div>
+                    {!neg && <Rounds r={r} day={s.date.day} season={s.date.season} />}
                     <div style={{ display: 'flex', gap: 8 }}>
                       <Cmp label="ปลูกเปล่า" value={r.plain === -Infinity ? 'เก็บไม่ทัน' : sg(r.plain)} win={r.best === 'plain'} />
                       <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
