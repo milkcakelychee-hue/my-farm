@@ -198,6 +198,9 @@ export function AdvisorFresh() {
   const ct = { flower: tiles.flower || base, once: tiles.once || base, regrow: tiles.regrow || base }
   const rows = freshPlan(d, s, ct)
   const grp = GROUPS
+  const pick = s.calc?.pick ?? {}
+  const chosen = Object.fromEntries(seedPlan(rows, ct, pick).map((p) => [p.g, p.row.crop.id])) as Partial<Record<Group, string>>
+  const choose = (g: Group, id: string) => updateSave((x) => ({ ...x, calc: { ...x.calc, pick: { ...x.calc?.pick, [g]: id } } }))
   const cf = cmp ? d.fertilizers.find((f) => f.id === cmp) ?? null : null
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -293,6 +296,9 @@ export function AdvisorFresh() {
                         : <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />}
                     </div>
                     {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(ct[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
+                    {!neg && (chosen[g] === r.crop.id
+                      ? <span style={{ minHeight: 40, borderRadius: 12, background: 'var(--ink)', color: '#FFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓ เลือกปลูกอันนี้แล้ว</span>
+                      : <button onClick={() => choose(g, r.crop.id)} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>เลือกปลูกอันนี้</button>)}
                   </div>
                 )
               })}
@@ -301,7 +307,18 @@ export function AdvisorFresh() {
           )
         })}
         <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · พืชโตครั้งเดียวนับปลูกซ้ำหลายรอบในฤดู (ค่าเมล็ดทุกรอบ ค่าปุ๋ยครั้งเดียว) · คิดเฉพาะที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
-        <K.Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</K.Primary>
+        <div style={{ border: '1.5px solid var(--ink)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>สรุปที่เลือกปลูก</span>
+          {grp.filter(([g]) => tiles[g] > 0).map(([g, label]) => {
+            const r = rows.find((x) => x.crop.id === chosen[g] && x.group === g)
+            return <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: COL[g] }} /><span style={{ width: 84, color: 'var(--mute)' }}>{label}</span>
+              {r ? <><K.Pic id={`img_${r.crop.id}`} size={22} r={5} frame={false} /><b style={{ flex: 1 }}>{r.crop.name_en}</b><span style={{ color: 'var(--ink2)' }}>{tiles[g]} ช่อง</span></> : <span style={{ color: 'var(--mute)' }}>{NA}</span>}
+            </span>
+          })}
+          {grp.every(([g]) => !tiles[g]) && <span style={{ fontSize: 12, color: 'var(--mute)' }}>ยังไม่มีช่องปลูก · ไปตั้งแปลงที่ My Farm ก่อน</span>}
+          <K.Primary onClick={() => goCalc('seeds')}>ไปแผนซื้อเมล็ด →</K.Primary>
+        </div>
       </div>
     </div>
   )
@@ -383,7 +400,6 @@ export function AdvisorProcess() {
 /* ---------- 24b · แผนซื้อเมล็ด ---------- */
 export function SeedPlan() {
   const a = useAll()
-  const [pick, setPick] = useState<Partial<Record<Group, string>>>({})
   const [sheet, setSheet] = useState<Group | null>(null)
   const [added, setAdded] = useState(false)
   if (!a) return <Loading />
@@ -391,6 +407,8 @@ export function SeedPlan() {
   const t = farmTiles(s)
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
   const rows = freshPlan(d, s, tiles, null)
+  const pick = s.calc?.pick ?? {}
+  const setPick = (pk: Partial<Record<Group, string>>) => updateSave((x) => ({ ...x, calc: { ...x.calc, pick: pk } }))
   const plan = seedPlan(rows, tiles, pick)
   const total = plan.reduce((x, p) => x + p.cost, 0)
   const first = plan.reduce((x, p) => x + p.tiles * (p.row.crop.seed_price ?? 0) + p.fertCost, 0)
