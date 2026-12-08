@@ -95,12 +95,18 @@ export function Skills2() {
         <span style={{ fontSize: 12, color: 'var(--mute)' }}>Combat ไม่มีผลกับการคำนวณ จึงไม่ต้องตั้ง</span>
 
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>
-          <Label>ผลกับราคา</Label>
+          <Label right={<span style={{ fontSize: 11, color: 'var(--mute)' }}>ก่อน → หลังโบนัส</span>}>ผลกับราคา</Label>
           {ex.map(([l, x, y]) => (
-            <div style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
+            <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--line)' }}>
               <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{l}</span>
-              {x !== y && <span style={{ fontSize: 12, color: 'var(--mute)', textDecoration: 'line-through' }}>{x == null ? '—' : `${n(x)}g`}</span>}
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--good)' }}>{y == null ? NA : `${n(y)}g`}</span>
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
+                  <span style={{ color: 'var(--mute)' }}>{x == null ? '—' : `${n(x)}g`}</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  <span style={{ fontWeight: 700, color: x != null && y != null && y > x ? 'var(--good)' : 'var(--ink)' }}>{y == null ? NA : `${n(y)}g`}</span>
+                </span>
+                <span style={{ fontSize: 11, color: x != null && y != null && y > x ? 'var(--good)' : 'var(--mute)' }}>{x == null || y == null ? '' : y > x ? `+${n(y - x)}g · +${Math.round(((y - x) / x) * 100)}%` : 'ไม่เปลี่ยน'}</span>
+              </span>
             </div>
           ))}
           {q0 != null && q1 != null && lv.Farming > 0 && <span style={{ fontSize: 12, color: 'var(--soft)', lineHeight: 1.5, paddingTop: 8 }}>Farming เลเวล {lv.Farming}: ผลผลิตคุณภาพดีขึ้น ราคาเฉลี่ย ×{q1.toFixed(2)} (เลเวล 0 = ×{q0.toFixed(2)})</span>}
