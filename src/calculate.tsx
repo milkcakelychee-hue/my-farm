@@ -89,16 +89,16 @@ export function Calculate() {
   const short = need == null ? null : Math.max(0, need - s.machines.keg)
   const b = bonus(d, s)
   const profNames = d.professions.filter((p) => s.skills.professions.includes(p.id)).map((p) => p.name_en)
-  const row = (img: string | null | undefined, title: string, sub: string, label: string, value: string, href: string, warn?: boolean) => (
-    <a href={href} style={{ minHeight: 72, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)', padding: '8px 0' }}>
+  const row = (img: string | null | undefined, title: string, sub: string, label: string, value: string, href: string, warn?: boolean, hi?: boolean) => (
+    <a href={href} style={hi ? { minHeight: 76, display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--ink)', padding: '10px 12px', margin: '6px 0', borderRadius: 14, background: '#EAF4EA', border: '1.5px solid var(--good)' } : { minHeight: 72, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)', padding: '8px 0' }}>
       <K.Pic id={img ?? null} size={40} r={9} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 15, fontWeight: 700 }}>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--mute)' }}>{sub}</span>
+        <span style={{ fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{title}{hi && <span style={{ height: 18, padding: '0 7px', borderRadius: 9, background: 'var(--good)', color: '#FFF', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>แนะนำ</span>}</span>
+        <span style={{ fontSize: 12, color: hi ? 'var(--ink2)' : 'var(--mute)' }}>{sub}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', maxWidth: '45%' }}>
         <span style={{ fontSize: 11, color: 'var(--mute)', textAlign: 'right' }}>{label}</span>
-        <span style={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: warn ? 'var(--accent-ink)' : 'var(--ink)' }}>{value}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: warn ? 'var(--accent-ink)' : hi ? 'var(--good)' : 'var(--ink)' }}>{value}</span>
       </span>
       <K.Chev />
     </a>
@@ -122,12 +122,12 @@ export function Calculate() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <K.H2>วางแผนฤดูนี้</K.H2>
-        {row(top ? `img_${top.crop.id}` : null, 'แนะนำปลูก', 'ปลูกสด · แปรรูป · เทียบปุ๋ย', top ? `อันดับ 1 ${GROUPS.find((g) => g[0] === top.group)![1]}` : 'ยังไม่มีพืชที่ปลูกทัน', top ? `${top.crop.name_en} ${sg(bestValue(top))}` : '—', '#/3/fresh')}
+        {row(top ? `img_${top.crop.id}` : null, 'แนะนำปลูก', 'ปลูกสด · แปรรูป · เทียบปุ๋ย', top ? `อันดับ 1 ${GROUPS.find((g) => g[0] === top.group)![1]}` : 'ยังไม่มีพืชที่ปลูกทัน', top ? `${top.crop.name_en} ${sg(bestValue(top))}` : '—', '#/3/fresh', false, true)}
         {row('img_mixed_seeds', 'แผนซื้อเมล็ด', 'ซื้ออะไร กี่ถุง เท่าไหร่', 'เงินที่ต้องเตรียม', `${n(cost)}g`, '#/3/seeds')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <K.H2>ฟาร์มส่วนอื่น</K.H2>
-        {row(`img_animal_${animalsTop?.r.a.id ?? "chicken"}`, 'แนะนำเลี้ยงสัตว์', 'ตามคอกที่มี · ขายเลย vs แปรรูป', animalsTop ? `อันดับ 1 ${animalsTop.k}` : 'ยังไม่มีคอกสัตว์', animalsTop ? `${animalsTop.r.a.name_en} +${n(Math.max(animalsTop.r.proc?.perDay ?? 0, animalsTop.r.sell ?? 0))}g/วัน` : '—', '#/3/animals')}
+        {row(`img_animal_${animalsTop?.r.a.id ?? "chicken"}`, 'แนะนำเลี้ยงสัตว์', 'ตามคอกที่มี · ขายเลย vs แปรรูป', animalsTop ? `อันดับ 1 ${animalsTop.k}` : 'ยังไม่มีคอกสัตว์', animalsTop ? `${animalsTop.r.a.name_en} +${n(Math.max(animalsTop.r.proc?.perDay ?? 0, animalsTop.r.sell ?? 0))}g/วัน` : '—', '#/3/animals', false, true)}
         {row('img_ancient_fruit', 'เตรียม Keg เรือนกระจก', `${anc?.name_en ?? 'Ancient Fruit'} · ต้องมี ${need ?? '—'}`, 'ขาดอีก', short == null ? NA : `${short} ตัว`, '#/2/greenhouse', !!short)}
       </div>
       <a href="#/2/skills" style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--ink)' }}>
