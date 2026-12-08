@@ -1,6 +1,6 @@
 // แท็บคำนวณ — บอร์ด 27 Calculate · 24 AdvisorFresh · 25 AdvisorProcess · 24b SeedPlan · 26 AnimalAdvisor · 28 Skills
 // ทุกตัวเลขมาจากฐานข้อมูลเกม + เซฟ · ตัวเลขรวมโบนัสอาชีพที่ตั้งไว้ (Blue เลือก "รวมโบนัสแล้ว + ป้ายบอก")
-import type { ComponentChildren, JSX } from 'preact'
+import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { updateSave, useSave } from './data/useSave'
 import {
@@ -8,12 +8,11 @@ import {
   type CalcData, type FreshRow, type Group, type Profession,
 } from './data/calc'
 import { useFarmData } from './data/farmdata'
-import { icon } from './data/icons'
 import type { SaveData, SkillName } from './data/save'
 import { BRAND100, BRAND160, Body, COL, Card, Count, Divider, Head, I, Info, Loading, NA, Slot, SubHeader, card, n } from './myfarm'
 import { ConfirmDelete, Skeleton } from './ui'
+import * as K from './kit'
 
-type S = JSX.CSSProperties
 export const goCalc = (sub?: string) => { location.hash = `#/3${sub ? '/' + sub : ''}` }
 const goFarm = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 const sg = (v: number) => `${v < 0 ? '−' : '+'}${n(Math.abs(v))}g`
@@ -60,24 +59,6 @@ const Small = ({ children, onClick }: { children: ComponentChildren; onClick: ()
   <button onClick={onClick} style={{ flex: 'none', height: 36, padding: '0 12px', border: 0, borderRadius: 10, background: '#F4F1EB', color: '#26201A', fontSize: 12.5, fontWeight: 700 }}>{children}</button>
 const Primary = ({ children, onClick, disabled }: { children: ComponentChildren; onClick: () => void; disabled?: boolean }) =>
   <button onClick={onClick} disabled={disabled} style={{ flex: 'none', width: '100%', height: 56, border: 0, borderRadius: 28, background: BRAND100, boxShadow: '0 6px 16px rgba(247,164,65,.35)', color: '#26201A', fontSize: 17, fontWeight: 700, opacity: disabled ? 0.6 : 1 }}>{children}</button>
-function CardButton({ slot, title, sub, label, value, color = GREEN, onClick }: { slot?: string | null; title: string; sub: string; label: string; value: string; color?: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} style={{ width: '100%', boxSizing: 'border-box', padding: 14, display: 'flex', flexDirection: 'column', gap: 10, border: 0, borderRadius: 20, background: '#FFFFFF', boxShadow: '0 2px 10px rgba(90,60,20,.08)', color: '#26201A', textAlign: 'left' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
-        <Slot size={44} r={12} file={slot ?? undefined} />
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.3 }}>{title}</span>
-          <span style={{ fontSize: 13, color: '#6B6157', lineHeight: 1.35 }}>{sub}</span>
-        </span>
-        {I.chev()}
-      </span>
-      <span style={{ width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '9px 12px', borderRadius: 12, background: '#FAF6EE' }}>
-        <span style={{ fontSize: 12.5, color: '#6B6157' }}>{label}</span>
-        <span style={{ fontSize: 15, fontWeight: 800, color }}>{value}</span>
-      </span>
-    </button>
-  )
-}
 const GROUPS: [Group, string][] = [['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำได้'], ['flower', 'ไม้ดอก']]
 
 /** แผนซื้อเมล็ด = พืชอันดับ 1 ของแต่ละกลุ่ม (เปลี่ยนเองได้ในหน้าแผน) */
@@ -107,45 +88,57 @@ export function Calculate() {
   const need = anc ? s.greenhouse.plants * anc.min_harvest * (fd.wine?.input_qty ?? 1) : null
   const short = need == null ? null : Math.max(0, need - s.machines.keg)
   const b = bonus(d, s)
-  const box: S = { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '10px 2px', borderRadius: 14, background: 'rgba(255,255,255,.4)' }
   const profNames = d.professions.filter((p) => s.skills.professions.includes(p.id)).map((p) => p.name_en)
+  const row = (img: string | null | undefined, title: string, sub: string, label: string, value: string, href: string, warn?: boolean) => (
+    <a href={href} style={{ minHeight: 72, display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)', padding: '8px 0' }}>
+      <K.Pic id={img ?? null} size={40} r={9} />
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{title}</span>
+        <span style={{ fontSize: 12, color: 'var(--mute)' }}>{sub}</span>
+      </span>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', maxWidth: '45%' }}>
+        <span style={{ fontSize: 11, color: 'var(--mute)', textAlign: 'right' }}>{label}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: warn ? 'var(--accent-ink)' : 'var(--ink)' }}>{value}</span>
+      </span>
+      <K.Chev />
+    </a>
+  )
   return (
-    <Body>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, lineHeight: 1.25, letterSpacing: -0.3 }}>คำนวณ</h1>
-          <span style={{ fontSize: 14, lineHeight: 1.5, color: '#6B6157' }}>ตัวช่วยวางแผนตามฟาร์มของคุณ</span>
-        </div>
-        <button style={{ flex: 'none', height: 44, padding: '0 12px 0 14px', display: 'flex', alignItems: 'center', gap: 6, border: 0, borderRadius: 14, background: '#FFFFFF', boxShadow: '0 2px 10px rgba(90,60,20,.08)', color: '#26201A', fontSize: 14, fontWeight: 700 }}>{s.name}{I.down}</button>
+    <div style={{ padding: '56px 16px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em' }}>คำนวณ</h1>
+        <span style={{ fontSize: 13, color: 'var(--soft)', paddingBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>{s.name} · <K.SIcon s={s.date.season} size={16} /> {s.date.day}</span>
       </div>
-      <div style={{ ...card, background: BRAND160, boxShadow: '0 3px 10px rgba(247,164,65,.28)' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}><span style={{ fontSize: 15, fontWeight: 700 }}>ฤดูนี้เหลืออีก</span><span style={{ fontSize: 12 }}>{s.date.season} · วันที่ {s.date.day}</span></div>
-        <span style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.1 }}>{daysLeft(s)} วัน</span>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <div style={box}><span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}>{n(t.total)}</span><span style={{ fontSize: 12, lineHeight: 1.3 }}>ช่องปลูก</span></div>
-          <div style={box}><span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}>{cc == null || cb == null ? '—' : cc + cb}</span><span style={{ fontSize: 12, lineHeight: 1.3 }}>ที่เลี้ยงสัตว์</span></div>
-          <div style={box}><span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}>{s.machines.keg}</span><span style={{ fontSize: 12, lineHeight: 1.3 }}>Keg</span></div>
+      <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 13, color: '#BDBDBD', display: 'inline-flex', alignItems: 'center', gap: 4 }}>ฤดู <K.SIcon s={s.date.season} size={16} /> เหลืออีก</span>
+          <span style={{ fontSize: 32, fontWeight: 700 }}>{daysLeft(s)} วัน</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+          {([['ช่องปลูก', n(t.total)], ['ที่เลี้ยงสัตว์', cc == null || cb == null ? '—' : `${cc + cb}`], ['Keg', `${s.machines.keg}`]] as const).map(([l, v]) => (
+            <div style={{ background: 'rgba(255,255,255,.08)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 11, color: '#BDBDBD' }}>{l}</span><span style={{ fontSize: 17, fontWeight: 700 }}>{v}</span></div>
+          ))}
         </div>
       </div>
-      <Head title="วางแผนฤดูนี้" note="เรียงตามลำดับที่ควรทำ" />
-      <CardButton slot={top?.crop.img} title="แนะนำปลูก" sub="ปลูกสด · แปรรูป · เทียบปุ๋ย" label={top ? `อันดับ 1 ${GROUPS.find((g) => g[0] === top.group)![1]}` : 'ยังไม่มีพืชที่ปลูกทัน'} value={top ? `${top.crop.name_en} ${sg(bestValue(top))}` : '—'} onClick={() => goCalc('fresh')} />
-      <CardButton slot={icon('img_mixed_seeds')} title="แผนซื้อเมล็ด" sub="ซื้ออะไร กี่ถุง เท่าไหร่" label="เงินที่ต้องเตรียม" value={`${n(cost)}g`} onClick={() => goCalc('seeds')} />
-      <Head title="ฟาร์มส่วนอื่น" />
-      <CardButton slot={animalsTop?.r.a.img} title="แนะนำเลี้ยงสัตว์" sub="ตามคอกที่มี · ขายเลย vs แปรรูป" label={animalsTop ? `อันดับ 1 ${animalsTop.k}` : 'ยังไม่มีคอกสัตว์'} value={animalsTop ? `${animalsTop.r.a.name_en} +${n(Math.max(animalsTop.r.proc?.perDay ?? 0, animalsTop.r.sell ?? 0))}g/วัน` : '—'} onClick={() => goCalc('animals')} />
-      <CardButton slot={fd.img.ancient_fruit} title="เตรียม Keg เรือนกระจก" sub={`${anc?.name_en ?? 'Ancient Fruit'} · ต้องมี Keg ${need ?? '—'}`} label="ต้องสร้างเพิ่ม" value={short == null ? NA : `${short} ตัว`} color={short ? '#A63D2A' : GREEN} onClick={() => goFarm('greenhouse')} />
-      <Head title="ค่าที่ใช้คำนวณ" />
-      <Card gap={8}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Slot size={44} r={12} ic="img_skill_farming" />
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>ระดับ · อาชีพ</span>
-            <span style={{ fontSize: 13, lineHeight: 1.35, color: b.any ? GREEN : '#A63D2A' }}>{b.set ? `Farming ${s.skills.levels.Farming}${profNames.length ? ' · ' + profNames.join(', ') : ''}` : 'ยังไม่ได้ตั้ง · ตัวเลขยังไม่รวมโบนัสอาชีพ'}</span>
-          </span>
-          <button onClick={() => goFarm('skills')} style={{ flex: 'none', height: 44, padding: '0 14px', border: 0, borderRadius: 12, background: '#F4F1EB', color: '#26201A', fontSize: 13.5, fontWeight: 700 }}>ตั้งค่า</button>
-        </div>
-        <span style={{ fontSize: 12.5, lineHeight: 1.5, color: '#6B6157' }}>ตั้งครั้งเดียวที่ My Farm แล้วทุกหน้าคำนวณใช้ร่วมกัน</span>
-      </Card>
-    </Body>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <K.H2>วางแผนฤดูนี้</K.H2>
+        {row(top ? `img_${top.crop.id}` : null, 'แนะนำปลูก', 'ปลูกสด · แปรรูป · เทียบปุ๋ย', top ? `อันดับ 1 ${GROUPS.find((g) => g[0] === top.group)![1]}` : 'ยังไม่มีพืชที่ปลูกทัน', top ? `${top.crop.name_en} ${sg(bestValue(top))}` : '—', '#/3/fresh')}
+        {row('img_mixed_seeds', 'แผนซื้อเมล็ด', 'ซื้ออะไร กี่ถุง เท่าไหร่', 'เงินที่ต้องเตรียม', `${n(cost)}g`, '#/3/seeds')}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <K.H2>ฟาร์มส่วนอื่น</K.H2>
+        {row(`img_animal_${animalsTop?.r.a.id ?? "chicken"}`, 'แนะนำเลี้ยงสัตว์', 'ตามคอกที่มี · ขายเลย vs แปรรูป', animalsTop ? `อันดับ 1 ${animalsTop.k}` : 'ยังไม่มีคอกสัตว์', animalsTop ? `${animalsTop.r.a.name_en} +${n(Math.max(animalsTop.r.proc?.perDay ?? 0, animalsTop.r.sell ?? 0))}g/วัน` : '—', '#/3/animals')}
+        {row('img_ancient_fruit', 'เตรียม Keg เรือนกระจก', `${anc?.name_en ?? 'Ancient Fruit'} · ต้องมี ${need ?? '—'}`, 'ขาดอีก', short == null ? NA : `${short} ตัว`, '#/2/greenhouse', !!short)}
+      </div>
+      <a href="#/2/skills" style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--ink)' }}>
+        <K.Pic id="img_skill_farming" size={36} r={8} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>ค่าที่ใช้คำนวณ · ระดับ อาชีพ</span>
+          <span style={{ fontSize: 12, color: b.any ? 'var(--good)' : 'var(--accent-ink)' }}>{b.set ? `Farming ${s.skills.levels.Farming}${profNames.length ? ' · ' + profNames.join(', ') : ''}` : 'ยังไม่ได้ตั้ง · ยังไม่รวมโบนัสอาชีพ'}</span>
+        </span>
+        <K.Chev />
+      </a>
+    </div>
   )
 }
 
