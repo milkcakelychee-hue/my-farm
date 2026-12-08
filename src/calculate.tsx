@@ -210,7 +210,7 @@ export function AdvisorFresh() {
                       <K.Pic id={`img_${r.crop.id}`} size={36} r={8} />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                         <span style={{ fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{r.crop.name_en}{top && <span style={{ height: 18, padding: '0 7px', borderRadius: 9, background: 'var(--good)', color: '#FFF', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>แนะนำ</span>}</span>
-                        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{r.crop.name_th ?? 'ชื่อไทย'} · {neg ? 'ขายไม่คุ้มค่าเมล็ด' : r.harvests > 1 ? `เก็บ ${r.harvests} ครั้ง` : `เก็บวันที่ ${r.lastDay}`}</span>
+                        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{r.crop.name_th ?? 'ชื่อไทย'} · {neg ? 'ขายไม่คุ้มค่าเมล็ด' : r.harvests > 1 ? (r.crop.regrow_days ? `เก็บ ${r.harvests} ครั้ง` : `ปลูก ${r.harvests} รอบ`) : `เก็บวันที่ ${r.lastDay}`}</span>
                       </span>
                       <span style={{ fontSize: 11, fontWeight: 700, color: neg ? 'var(--accent-ink)' : r.best === 'fert' && diff ? 'var(--good)' : 'var(--mute)', textAlign: 'right' }}>{neg ? 'ไม่คุ้มปลูก' : r.best === 'fert' && diff ? `ใส่ ${r.bestFert?.name_en} ${sg(diff)}` : 'ไม่ต้องใส่ปุ๋ย'}</span>
                     </div>
@@ -220,7 +220,7 @@ export function AdvisorFresh() {
                     </div>
                     {r.opts.length > 1 && <details>
                       <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)', cursor: 'pointer' }}>ดูทุกปุ๋ย ({r.opts.length})</summary>
-                      {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · เก็บ {o.harvests} ครั้ง</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
+                      {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · {r.crop.regrow_days ? `เก็บ ${o.harvests} ครั้ง` : `ปลูก ${o.harvests} รอบ`}</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
                     </details>}
                   </div>
                 )
@@ -228,7 +228,7 @@ export function AdvisorFresh() {
             </div>
           )
         })}
-        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · คิดเฉพาะพืชที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
+        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · พืชโตครั้งเดียวนับปลูกซ้ำหลายรอบในฤดู (ค่าเมล็ดทุกรอบ ค่าปุ๋ยครั้งเดียว) · คิดเฉพาะที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
         <K.Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</K.Primary>
       </div>
     </div>

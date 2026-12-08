@@ -125,8 +125,14 @@ export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>
     const calc = (speed: number, q: number, cost: number) => {
       const g = growDays(c.growth_days, speed)
       if (g > left) return null
-      const harvests = c.regrow_days ? 1 + Math.floor((left - g) / c.regrow_days) : 1
-      return { harvests, lastDay: s.date.day + g + (harvests - 1) * (c.regrow_days ?? 0), value: Math.round(n * (harvests * perHarvest(q) - c.seed_price! - cost)) }
+      // เก็บซ้ำ: ปลูกครั้งเดียว เก็บหลายรอบ · โตครั้งเดียว: เก็บแล้วปลูกใหม่ได้หลายรอบในฤดู (ค่าเมล็ดทุกรอบ)
+      // ปุ๋ยอยู่ในดินทั้งฤดู จึงจ่ายค่าปุ๋ยครั้งเดียวต่อช่อง
+      if (c.regrow_days) {
+        const harvests = 1 + Math.floor((left - g) / c.regrow_days)
+        return { harvests, lastDay: s.date.day + g + (harvests - 1) * c.regrow_days, value: Math.round(n * (harvests * perHarvest(q) - c.seed_price! - cost)) }
+      }
+      const harvests = Math.floor(left / g)
+      return { harvests, lastDay: s.date.day + harvests * g, value: Math.round(n * (harvests * (perHarvest(q) - c.seed_price!) - cost)) }
     }
     const base = calc(b.speed, qPlain, 0)
     const opts: FertOpt[] = []
