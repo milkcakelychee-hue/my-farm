@@ -157,7 +157,7 @@ function ModeTabs({ mode }: { mode: 'fresh' | 'process' }) {
 function CHead({ title, s, d }: { title: string; s: SaveData; d: CalcData }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <K.Back title={title} onBack={() => goCalc()} right={<span style={{ fontSize: 12, color: 'var(--soft)', display: 'inline-flex', alignItems: 'center', gap: 4 }}><K.SIcon s={s.date.season} size={14} /> {s.date.day} · เหลือ {daysLeft(s)} วัน</span>} />
+      <K.Back title={title} right={<span style={{ fontSize: 12, color: 'var(--soft)', display: 'inline-flex', alignItems: 'center', gap: 4 }}><K.SIcon s={s.date.season} size={14} /> {s.date.day} · เหลือ {daysLeft(s)} วัน</span>} />
       <div style={{ paddingLeft: 52 }}><BonusTag d={d} s={s} /></div>
     </div>
   )

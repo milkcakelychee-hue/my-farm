@@ -59,10 +59,25 @@ export const Page = ({ children, pad = '56px 16px 24px', gap = 18 }: { children:
   <div style={{ padding: pad, display: 'flex', flexDirection: 'column', gap }}>{children}</div>
 )
 
+/* ประวัติการเปิดหน้าในแอป: ย้อนกลับไปหน้าที่มาจริง ไม่ใช่หน้าแม่เสมอ */
+const navStack: string[] = [location.hash || '#/0']
+window.addEventListener('hashchange', () => {
+  const h = location.hash || '#/0'
+  if (navStack.length > 1 && navStack[navStack.length - 2] === h) navStack.pop()
+  else if (navStack[navStack.length - 1] !== h) navStack.push(h)
+})
+/** ย้อนไปหน้าก่อนหน้า ถ้าเปิดแอปมาที่หน้านี้ตรง ๆ ให้ไปหน้าแม่ */
+export function navBack(fallback?: string) {
+  if (navStack.length > 1) { history.back(); return }
+  const parts = (location.hash || '#/0').split('/')
+  const to = fallback ?? (parts.length > 2 ? parts.slice(0, -1).join('/') : '#/0')
+  navStack[0] = to
+  location.replace(to)
+}
 export function Back({ title, right, onBack }: { title: string; right?: ComponentChildren; onBack?: () => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button aria-label="ย้อนกลับ" onClick={onBack ?? (() => history.back())} style={{ width: 44, height: 44, border: 0, borderRadius: 12, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <button aria-label="ย้อนกลับ" onClick={onBack ?? (() => navBack())} style={{ width: 44, height: 44, border: 0, borderRadius: 12, background: 'var(--fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       </button>
       <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', flex: 1 }}>{title}</h1>{right}

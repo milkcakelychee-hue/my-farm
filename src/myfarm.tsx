@@ -1,4 +1,5 @@
 // แท็บ My Farm — บอร์ด 22 MyFarm · 22b MyFarmEditPlot · 22c AnimalHousing · 23 Greenhouse · 30 MyFarmIsland · 31 MyFarmBuildings
+import { navBack } from './kit'
 // ค่าทุกตัวมาจากเซฟของผู้ใช้หรือฐานข้อมูลเกม · ค่าที่ฐานข้อมูลไม่มีแสดง "ยังไม่มีข้อมูล"
 import type { ComponentChildren, JSX } from 'preact'
 import { useState } from 'preact/hooks'
@@ -65,7 +66,7 @@ export const Divider = () => <div style={{ height: 1, background: '#ECE6DC' }} /
 export function SubHeader({ title, sub, back = '', onBack }: { title: string; sub?: string; back?: string; onBack?: () => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button aria-label="กลับ" onClick={() => (onBack ? onBack() : go(back))} style={{ flex: 'none', width: 44, height: 44, padding: 0, border: 0, borderRadius: '50%', background: '#FFFFFF', boxShadow: '0 2px 10px rgba(90,60,20,.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{I.back}</button>
+      <button aria-label="กลับ" onClick={() => (onBack ? onBack() : navBack(back ? `#/2/${back}` : '#/2'))} style={{ flex: 'none', width: 44, height: 44, padding: 0, border: 0, borderRadius: '50%', background: '#FFFFFF', boxShadow: '0 2px 10px rgba(90,60,20,.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{I.back}</button>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, lineHeight: 1.25 }}>{title}</h1>
         {sub && <span style={{ fontSize: 13, color: '#6B6157' }}>{sub}</span>}

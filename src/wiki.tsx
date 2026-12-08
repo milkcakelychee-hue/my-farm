@@ -1,4 +1,5 @@
 // แท็บ Wiki — บอร์ด 15 WikiHome · 16 WikiCropList · 17 WikiCropDetail · 18 WikiFishList · 19 WikiFishDetail · 20 WikiBuildingDetail · 21 WikiNpcDetail
+import { navBack } from './kit'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { useSave } from './data/useSave'
@@ -13,7 +14,7 @@ import { BRAND100, BRAND160, Body, Card, Divider, Head, I, Loading, NA, Slot, St
 import { EmptyState } from './ui'
 
 export const goWiki = (sub?: string) => { location.hash = `#/1${sub ? '/' + sub : ''}` }
-const goBack = () => (history.length > 1 ? history.back() : goWiki())
+const goBack = () => navBack('#/1')
 const GREEN = '#3F5510'
 
 function useQ<T>(fn: () => Promise<T>, deps: unknown[]): T | null {
