@@ -160,8 +160,7 @@ export function AdvisorFresh() {
   const { s, d } = a
   const t = farmTiles(s)
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
-  const fert = fertOf(d, s)
-  const rows = freshPlan(d, s, tiles, fert?.id ?? null)
+  const rows = freshPlan(d, s, tiles)
   const grp = GROUPS.filter(([g]) => tiles[g] > 0)
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -176,17 +175,22 @@ export function AdvisorFresh() {
           {t.total > 0 && <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden' }}>{(['flower', 'once', 'regrow'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k] }} />)}</div>}
         </a>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: 0, textAlign: 'left' }}>
-            <K.Pic id={fert ? `img_${fert.id}` : null} size={32} r={7} />
-            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>ปุ๋ยที่ใช้เทียบ</span><span style={{ fontSize: 14, fontWeight: 700 }}>{fert ? `${fert.name_en} · ${n(fert.price)}g/ช่อง` : NA}</span></span>
+          <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 52, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: 0, textAlign: 'left' }}>
+            <span style={{ display: 'flex' }}>{d.fertilizers.filter((f) => f.kind !== 'none').slice(0, 4).map((f, i) => <span style={{ marginLeft: i ? -8 : 0 }}><K.Pic id={`img_${f.id}`} size={26} r={6} /></span>)}</span>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 14, fontWeight: 700 }}>เทียบปุ๋ยทุกชนิด · {d.fertilizers.filter((f) => f.kind !== 'none').length} แบบ</span><span style={{ fontSize: 11, color: 'var(--mute)' }}>แต่ละพืชเลือกปุ๋ยที่กำไรสุดให้</span></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.4" aria-hidden="true" style={{ transform: pickFert ? 'rotate(90deg)' : 'none' }}><path d="M9 6l6 6-6 6" /></svg>
           </button>
           {pickFert && d.fertilizers.map((f) => (
-            <button onClick={() => { updateSave((x) => ({ ...x, calc: { ...x.calc, fertilizer: f.id } })); setPickFert(false) }} style={{ minHeight: 48, border: 0, borderBottom: '1px solid var(--line)', background: f.id === fert?.id ? 'var(--fill2)' : 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px', textAlign: 'left' }}>
-              <K.Pic id={`img_${f.id}`} size={26} r={6} frame={false} /><span style={{ flex: 1, fontSize: 14, fontWeight: f.id === fert?.id ? 700 : 600 }}>{f.name_en}</span><span style={{ fontSize: 13, color: 'var(--soft)' }}>{n(f.price)}g</span>
-            </button>
+            <div style={{ minHeight: 48, borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0', opacity: f.kind === 'none' ? 0.5 : 1 }}>
+              <K.Pic id={`img_${f.id}`} size={26} r={6} frame={false} />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>{f.name_en}</span>
+                <span style={{ fontSize: 11, color: 'var(--mute)' }}>{f.kind === 'quality' ? `คุณภาพ ระดับ ${f.level}` : f.kind === 'speed' ? `โตเร็วขึ้น ${f.pct}%` : 'ไม่มีผลกับกำไร (ช่วยเก็บน้ำ)'}</span>
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: f.price == null ? 'var(--mute)' : 'var(--ink)', textAlign: 'right', maxWidth: '40%' }}>{f.price != null ? `${n(f.price)}g/ช่อง` : f.buy ? f.buy.split(' · ')[0] : NA}</span>
+            </div>
           ))}
-          <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>เทียบทุกพืช 2 แบบ: ปลูกเปล่า กับ ใส่ปุ๋ย (คุณภาพดีขึ้น แต่เสียค่าปุ๋ย)</span>
+          <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>ปุ๋ยที่ต้องแลกด้วย Qi Gem / Cinder Shard ไม่นับเป็นตัวเลือกหลัก แต่ดูตัวเลขได้ใน "ดูทุกปุ๋ย" (ไม่คิดค่าปุ๋ย)</span>
         </div>
         {grp.length === 0 && <K.Empty>ยังไม่มีช่องปลูก · ไปตั้งแปลงที่ My Farm ก่อน</K.Empty>}
         {grp.map(([g, label]) => {
@@ -196,7 +200,7 @@ export function AdvisorFresh() {
               <K.Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{tiles[g]} ช่อง · กำไรรวม</span>}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g] }} />{label}</span></K.Label>
               {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
               {rs.map((r, i) => {
-                const diff = r.fert == null ? null : r.fert - r.plain
+                const diff = r.fert == null || r.plain === -Infinity ? null : r.fert - r.plain
                 const neg = bestValue(r) <= 0
                 const top = i === 0 && !neg
                 return (
@@ -208,12 +212,16 @@ export function AdvisorFresh() {
                         <span style={{ fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{r.crop.name_en}{top && <span style={{ height: 18, padding: '0 7px', borderRadius: 9, background: 'var(--good)', color: '#FFF', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>แนะนำ</span>}</span>
                         <span style={{ fontSize: 11, color: 'var(--mute)' }}>{r.crop.name_th ?? 'ชื่อไทย'} · {neg ? 'ขายไม่คุ้มค่าเมล็ด' : r.harvests > 1 ? `เก็บ ${r.harvests} ครั้ง` : `เก็บวันที่ ${r.lastDay}`}</span>
                       </span>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: neg ? 'var(--accent-ink)' : r.best === 'fert' && diff ? 'var(--good)' : 'var(--mute)', textAlign: 'right' }}>{neg ? 'ไม่คุ้มปลูก' : r.best === 'fert' && diff ? `ใส่ปุ๋ยคุ้ม ${sg(diff)}` : 'ไม่ต้องใส่ปุ๋ย'}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: neg ? 'var(--accent-ink)' : r.best === 'fert' && diff ? 'var(--good)' : 'var(--mute)', textAlign: 'right' }}>{neg ? 'ไม่คุ้มปลูก' : r.best === 'fert' && diff ? `ใส่ ${r.bestFert?.name_en} ${sg(diff)}` : 'ไม่ต้องใส่ปุ๋ย'}</span>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <Cmp label="ปลูกเปล่า" value={sg(r.plain)} win={r.best === 'plain'} />
-                      <Cmp label="ใส่ปุ๋ย" value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
+                      <Cmp label="ปลูกเปล่า" value={r.plain === -Infinity ? 'เก็บไม่ทัน' : sg(r.plain)} win={r.best === 'plain'} />
+                      <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
                     </div>
+                    {r.opts.length > 1 && <details>
+                      <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)', cursor: 'pointer' }}>ดูทุกปุ๋ย ({r.opts.length})</summary>
+                      {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · เก็บ {o.harvests} ครั้ง</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
+                    </details>}
                   </div>
                 )
               })}

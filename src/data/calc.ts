@@ -13,7 +13,7 @@ export type Rule = { machine_id: string; input_item_id: string | null; input_cat
 export type AnimalInfo = { id: string; name_en: string; name_th: string | null; building: 'Coop' | 'Barn'; building_level: number; price: number; produce_id: string; produce_name: string; produce_price: number | null; produce_days: number | null; img: string | null }
 export type CalcData = {
   c: Record<string, number>; professions: Profession[]; crops: CropInfo[]; rules: Rule[]; animals: AnimalInfo[]
-  fertilizers: { id: string; name_en: string; price: number; img: string | null }[]
+  fertilizers: Fert[]
   machineNames: Record<string, string>; img: Record<string, string>
 }
 
@@ -40,19 +40,25 @@ async function load(): Promise<CalcData> {
     query<AnimalInfo>(`SELECT a.id, a.name_en, a.name_th, a.building, a.building_level, a.price, a.produce_item_id AS produce_id, p.name_en AS produce_name,
         p.sell_price AS produce_price, a.produce_days, ${IMG('a.image_id')} AS img
       FROM animal a JOIN item p ON p.id = a.produce_item_id WHERE a.price IS NOT NULL AND a.building IN ('Coop','Barn')`),
-    query<{ id: string; name_en: string; price: number; img: string | null }>(`SELECT i.id, i.name_en, min(sp.price) AS price, ${IMG('i.image_id')} AS img
-      FROM shop_price sp JOIN item i ON i.id = sp.item_id WHERE i.id IN ('basic_fertilizer','quality_fertilizer','deluxe_fertilizer') AND sp.${SHOP_FILTER}
-      GROUP BY i.id ORDER BY price`),
+    query<{ id: string; name_en: string; price: number | null; buy: string | null; img: string | null }>(`SELECT i.id, i.name_en,
+        (SELECT min(price) FROM shop_price WHERE item_id = i.id AND ${SHOP_FILTER}) AS price,
+        (SELECT group_concat(shop || ' ' || price || ' ' || currency, ' · ') FROM shop_price WHERE item_id = i.id) AS buy, ${IMG('i.image_id')} AS img
+      FROM item i WHERE i.id IN ('basic_fertilizer','quality_fertilizer','deluxe_fertilizer','speed_gro','deluxe_speed_gro','hyper_speed_gro','basic_retaining_soil','quality_retaining_soil','deluxe_retaining_soil')`),
     query<{ id: string; name_en: string }>('SELECT id, name_en FROM machine'),
     query<{ id: string; f: string }>(`SELECT i.id, im.file_path f FROM item i JOIN image im ON im.id = i.image_id AND im.status = 'downloaded' WHERE i.id IN ('keg','preserves_jar','mayonnaise_machine','cheese_press','loom','oil_maker')`),
   ])
   const file = (p: string | null) => (p ? p.split('/').pop()! : null)
+  const cc: Record<string, number> = Object.fromEntries(consts.map((r) => [r.key, r.value]))
   return {
-    c: Object.fromEntries(consts.map((r) => [r.key, r.value])),
+    c: cc,
     professions: profs,
     crops: crops.map((c) => ({ ...c, img: file(c.img), seed_img: file(c.seed_img) })),
     rules, animals: animals.map((a) => ({ ...a, img: file(a.img) })),
-    fertilizers: ferts.map((f) => ({ ...f, img: file(f.img) })),
+    fertilizers: ferts.map((f) => {
+      const lvl = cc[`fertilizer_level_${f.id.replace('_fertilizer', '')}`]
+      const pct = f.id.endsWith('speed_gro') ? cc[f.id === 'speed_gro' ? 'speed_gro_growth_pct' : `speed_gro_${f.id.replace('_speed_gro', '')}_growth_pct`] : undefined
+      return { ...f, img: file(f.img), kind: lvl != null ? 'quality' as const : pct != null ? 'speed' as const : 'none' as const, level: lvl ?? null, pct: pct ?? null }
+    }),
     machineNames: Object.fromEntries(machines.map((m) => [m.id, m.name_en])),
     img: Object.fromEntries(imgs.map((r) => [r.id, file(r.f)!])),
   }
@@ -95,33 +101,48 @@ export function qualityFactor(d: CalcData, farming: number, fertLevel: number): 
 /* ---------- แนะนำปลูกสด ---------- */
 export type Group = 'flower' | 'once' | 'regrow'
 export const groupOf = (c: CropInfo): Group => (c.category === 'Flower' ? 'flower' : c.regrow_days ? 'regrow' : 'once')
-export type FreshRow = { crop: CropInfo; group: Group; harvests: number; lastDay: number; plain: number; fert: number | null; best: 'plain' | 'fert' }
+/** ปุ๋ยทุกชนิดจาก DB · kind: quality = เพิ่มคุณภาพ, speed = โตเร็วขึ้น, none = ไม่มีผลกับกำไร (เช่น Retaining Soil เมื่อมีสปริงเกลอร์) · price = ราคาเงินถูกสุด (null = ซื้อด้วยเงินไม่ได้) */
+export type Fert = { id: string; name_en: string; price: number | null; buy: string | null; img: string | null; kind: 'quality' | 'speed' | 'none'; level: number | null; pct: number | null }
+export type FertOpt = { fert: Fert; value: number; harvests: number; lastDay: number }
+export type FreshRow = { crop: CropInfo; group: Group; harvests: number; lastDay: number; plain: number; fert: number | null; best: 'plain' | 'fert'; bestFert: Fert | null; opts: FertOpt[] }
 
 export function daysLeft(s: SaveData) { return 28 - s.date.day }
 /** วันที่ต้องใช้โตเมื่อมีโบนัสโตเร็ว (Agriculturist) — ปัดขึ้นจำนวนวันที่ลดได้ */
 export const growDays = (g: number, speed: number) => g - Math.ceil(g * speed)
 
-export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>, fertId: string | null): FreshRow[] {
+export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>, _fertId?: string | null): FreshRow[] {
   const b = bonus(d, s)
   const left = daysLeft(s)
-  const fert = d.fertilizers.find((f) => f.id === fertId) ?? null
-  const fertLevel = fert ? K(d, `fertilizer_level_${fert.id.replace('_fertilizer', '')}`) ?? null : null
-  const qPlain = qualityFactor(d, s.skills.levels.Farming, 0)
-  const qFert = fertLevel == null ? null : qualityFactor(d, s.skills.levels.Farming, fertLevel)
+  const lv = s.skills.levels.Farming
+  const qPlain = qualityFactor(d, lv, 0)
+  const useful = d.fertilizers.filter((f) => f.kind !== 'none')
   const out: FreshRow[] = []
   for (const c of d.crops) {
-    if (!c.seasons?.split(',').includes(s.date.season) || c.seed_price == null) continue
-    const g = growDays(c.growth_days, b.speed)
-    if (g > left) continue                                       // เก็บไม่ทันก่อนสิ้นฤดู
-    const harvests = c.regrow_days ? 1 + Math.floor((left - g) / c.regrow_days) : 1
-    const lastDay = s.date.day + g + (harvests - 1) * (c.regrow_days ?? 0)
+    if (!c.seasons?.split(',').includes(s.date.season) || c.seed_price == null || qPlain == null) continue
     const grp = groupOf(c)
     const n = tiles[grp]
     const perHarvest = (q: number) => c.sell_price * b.crop * (q + (c.min_harvest - 1))
-    const plain = qPlain == null ? null : Math.round(n * (harvests * perHarvest(qPlain) - c.seed_price))
-    const fertP = qFert == null || !fert ? null : Math.round(n * (harvests * perHarvest(qFert) - c.seed_price - fert.price))
-    if (plain == null) continue
-    out.push({ crop: c, group: grp, harvests, lastDay, plain, fert: fertP, best: fertP != null && fertP > plain ? 'fert' : 'plain' })
+    const calc = (speed: number, q: number, cost: number) => {
+      const g = growDays(c.growth_days, speed)
+      if (g > left) return null
+      const harvests = c.regrow_days ? 1 + Math.floor((left - g) / c.regrow_days) : 1
+      return { harvests, lastDay: s.date.day + g + (harvests - 1) * (c.regrow_days ?? 0), value: Math.round(n * (harvests * perHarvest(q) - c.seed_price! - cost)) }
+    }
+    const base = calc(b.speed, qPlain, 0)
+    const opts: FertOpt[] = []
+    for (const f of useful) {
+      const q = f.kind === 'quality' ? qualityFactor(d, lv, f.level!) : qPlain
+      if (q == null) continue
+      const r = calc(b.speed + (f.kind === 'speed' ? f.pct! / 100 : 0), q, f.price ?? 0)
+      if (r) opts.push({ fert: f, ...r })
+    }
+    opts.sort((x, y) => y.value - x.value)
+    if (!base && !opts.length) continue
+    const top = opts.find((o) => o.fert.price != null) ?? null   // เลือกปุ๋ยที่ซื้อด้วยเงินได้ (Qi Gem ไม่นับเป็นตัวเลือกหลัก)
+    const plain = base?.value ?? -Infinity
+    const best = top && top.value > plain ? 'fert' : 'plain'
+    const ref = best === 'fert' ? top! : base!
+    out.push({ crop: c, group: grp, harvests: ref.harvests, lastDay: ref.lastDay, plain, fert: top?.value ?? null, best, bestFert: top?.fert ?? null, opts })
   }
   const val = (r: FreshRow) => Math.max(r.plain, r.fert ?? -Infinity)
   return out.sort((a, z) => val(z) - val(a))
