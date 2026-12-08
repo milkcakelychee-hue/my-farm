@@ -19,6 +19,8 @@ export function AnimalHousing2() {
   const { cur: s, dirty, upd, save } = useDraft(s0)
   const d = useFarmData()
   const cd = useCalcData()
+  const [hideRec, setHideRec] = useState(() => localStorage.getItem('hideAnimalRec') === '1')
+  const toggleRec = (v: boolean) => { localStorage.setItem('hideAnimalRec', v ? '1' : '0'); setHideRec(v) }
   const [del, setDel] = useState<{ k: K; i: number } | null>(null)
   const [where, setWhere] = useState('')   // การ์ดที่แก้ล่าสุด → ปุ่มบันทึกอยู่ในการ์ดนั้น
   const [pick, setPick] = useState<{ k: K; i: number } | null>(null)
@@ -76,13 +78,14 @@ export function AnimalHousing2() {
                   {(c == null || used < c) && <button onClick={() => setPick({ k, i })} style={{ height: 40, borderRadius: 10, border: '1.5px dashed var(--slot)', background: '#FFF', fontSize: 13, fontWeight: 700 }}>+ เลือกสัตว์</button>}
                   {(() => {
                     const r = cd && !(cd instanceof Error) ? animalRows(cd, s, k === 'coop' ? 'Coop' : 'Barn').find((x) => x.a.building_level <= lvl) : undefined
-                    if (!r) return null
+                    if (!r || hideRec) return null
                     const v = Math.max(r.sell ?? 0, r.proc?.perDay ?? 0), proc = (r.proc?.perDay ?? -1) > (r.sell ?? -1)
                     return <a href="#/3/animals" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, background: '#F4FAF4', border: '1px solid #CFE6CF', textDecoration: 'none', color: 'var(--ink)' }}>
                       <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--good)', color: '#FFF', borderRadius: 8, padding: '1px 7px', flexShrink: 0 }}>แนะนำ</span>
                       <Pic id={`img_animal_${r.a.id}`} size={24} r={6} frame={false} />
                       <span style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}><b>{r.a.name_en}</b> <span style={{ color: 'var(--good)', fontWeight: 700 }}>+{v}g/วัน/ตัว</span>{proc && r.proc ? <span style={{ color: 'var(--mute)' }}> · ทำ {r.proc.name}</span> : null}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--good)', flexShrink: 0 }}>ดูทั้งหมด ›</span>
+                      <button aria-label="ซ่อนคำแนะนำ" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleRec(true) }} style={{ width: 28, height: 28, flexShrink: 0, border: 0, borderRadius: 14, background: 'transparent', color: 'var(--mute)', fontSize: 14 }}>✕</button>
                     </a>
                   })()}
                 </>
@@ -98,7 +101,7 @@ export function AnimalHousing2() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '52px 16px 0' }}><Back title="บ้านสัตว์" /></div>
+      <div style={{ padding: '52px 16px 0' }}><Back title="บ้านสัตว์" right={hideRec ? <button onClick={() => toggleRec(false)} style={{ height: 32, padding: '0 12px', borderRadius: 16, border: '1px solid var(--line2)', background: '#FFF', fontSize: 12, fontWeight: 700, color: 'var(--good)' }}>แสดงคำแนะนำ</button> : undefined} /></div>
       <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ fontSize: 13, color: '#BDBDBD' }}>เลี้ยงได้ทั้งฟาร์ม</span>
