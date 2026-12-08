@@ -185,12 +185,15 @@ function Rounds({ r, day, season }: { r: FreshRow; day: number; season: string }
 export function AdvisorFresh() {
   const a = useAll()
   const [pickFert, setPickFert] = useState(false)
+  const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a) return <Loading />
   const { s, d } = a
   const t = farmTiles(s)
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
-  const rows = freshPlan(d, s, tiles)
-  const grp = GROUPS.filter(([g]) => tiles[g] > 0)
+  const base = t.total || 1
+  const ct = { flower: tiles.flower || base, once: tiles.once || base, regrow: tiles.regrow || base }
+  const rows = freshPlan(d, s, ct)
+  const grp = GROUPS
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำปลูก" s={s} d={d} /></div>
@@ -221,14 +224,14 @@ export function AdvisorFresh() {
           ))}
           <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>ปุ๋ยที่ต้องแลกด้วย Qi Gem / Cinder Shard ไม่นับเป็นตัวเลือกหลัก แต่ดูตัวเลขได้ใน "ดูทุกปุ๋ย" (ไม่คิดค่าปุ๋ย)</span>
         </div>
-        {grp.length === 0 && <K.Empty>ยังไม่มีช่องปลูก · ไปตั้งแปลงที่ My Farm ก่อน</K.Empty>}
         {grp.map(([g, label]) => {
           const rs = rows.filter((r) => r.group === g)
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <K.Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{tiles[g]} ช่อง · กำไรรวม</span>}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g] }} />{label}</span></K.Label>
+              <K.Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{ct[g]} ช่อง{tiles[g] ? '' : ' (สมมติ)'} · กำไรรวม</span>}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g] }} />{label}</span></K.Label>
+              {!tiles[g] && <span style={{ fontSize: 11, color: 'var(--mute)', marginTop: -4 }}>ยังไม่ได้ตั้งแปลงกลุ่มนี้ใน My Farm · คิดเทียบเป็น {ct[g]} ช่อง</span>}
               {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
-              {rs.map((r, i) => {
+              {(more[g] ? rs : rs.slice(0, 3)).map((r, i) => {
                 const diff = r.fert == null || r.plain === -Infinity ? null : r.fert - r.plain
                 const neg = bestValue(r) <= 0
                 const top = i === 0 && !neg
@@ -248,7 +251,7 @@ export function AdvisorFresh() {
                       <Cmp label="ปลูกเปล่า" value={r.plain === -Infinity ? 'เก็บไม่ทัน' : sg(r.plain)} win={r.best === 'plain'} />
                       <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
                     </div>
-                    {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(tiles[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
+                    {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(ct[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
                     {r.opts.length > 1 && <details>
                       <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)', cursor: 'pointer' }}>ดูทุกปุ๋ย ({r.opts.length})</summary>
                       {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · {r.crop.regrow_days ? `เก็บ ${o.harvests} ครั้ง` : `ปลูก ${o.harvests} รอบ`}</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
@@ -256,6 +259,7 @@ export function AdvisorFresh() {
                   </div>
                 )
               })}
+              {rs.length > 3 && <button onClick={() => setMore({ ...more, [g]: !more[g] })} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{more[g] ? 'ย่อกลับ' : `ดูเพิ่มเติม (${rs.length - 3})`}</button>}
             </div>
           )
         })}

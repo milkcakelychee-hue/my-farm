@@ -118,7 +118,7 @@ export function freshPlan(d: CalcData, s: SaveData, tiles: Record<Group, number>
   const useful = d.fertilizers.filter((f) => f.kind !== 'none')
   const out: FreshRow[] = []
   for (const c of d.crops) {
-    if (!c.seasons?.split(',').includes(s.date.season) || c.seed_price == null || qPlain == null) continue
+    if (!c.seasons?.split(',').includes(s.date.season) || c.seed_price == null || qPlain == null || c.seed_id.endsWith('_sapling')) continue
     const grp = groupOf(c)
     const n = tiles[grp]
     const perHarvest = (q: number) => c.sell_price * b.crop * (q + (c.min_harvest - 1))
