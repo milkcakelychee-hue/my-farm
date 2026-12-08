@@ -54,6 +54,7 @@ const Small = ({ children, onClick }: { children: ComponentChildren; onClick: ()
   <button onClick={onClick} style={{ flex: 'none', height: 36, padding: '0 12px', border: 0, borderRadius: 10, background: '#F4F1EB', color: '#26201A', fontSize: 12.5, fontWeight: 700 }}>{children}</button>
 const Primary = ({ children, onClick, disabled }: { children: ComponentChildren; onClick: () => void; disabled?: boolean }) =>
   <button onClick={onClick} disabled={disabled} style={{ flex: 'none', width: '100%', height: 56, border: 0, borderRadius: 28, background: BRAND100, boxShadow: '0 6px 16px rgba(247,164,65,.35)', color: '#26201A', fontSize: 17, fontWeight: 700, opacity: disabled ? 0.6 : 1 }}>{children}</button>
+const DESC: Record<Group, string> = { once: 'เก็บครั้งเดียวแล้วปลูกใหม่', regrow: 'ปลูกครั้งเดียว เก็บได้หลายครั้ง', flower: 'ดอกไม้ ขายได้ / ใช้ทำน้ำผึ้ง' }
 const GROUPS: [Group, string][] = [['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำได้'], ['flower', 'ไม้ดอก']]
 
 /** แผนซื้อเมล็ด = พืชอันดับ 1 ของแต่ละกลุ่ม (เปลี่ยนเองได้ในหน้าแผน) */
@@ -227,16 +228,22 @@ export function AdvisorFresh() {
         {grp.map(([g, label]) => {
           const rs = rows.filter((r) => r.group === g)
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <K.Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{ct[g]} ช่อง{tiles[g] ? '' : ' (สมมติ)'} · กำไรรวม</span>}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g] }} />{label}</span></K.Label>
-              {!tiles[g] && <span style={{ fontSize: 11, color: 'var(--mute)', marginTop: -4 }}>ยังไม่ได้ตั้งแปลงกลุ่มนี้ใน My Farm · คิดเทียบเป็น {ct[g]} ช่อง</span>}
+            <section style={{ background: 'var(--fill2)', borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, borderTop: `4px solid ${COL[g]}`, marginTop: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '2px 2px 4px' }}>
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-.01em' }}>{label}</span>
+                  <span style={{ fontSize: 12, color: 'var(--mute)' }}>{DESC[g]}</span>
+                </span>
+                <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, background: '#FFF', borderRadius: 999, padding: '4px 10px', border: '1px solid var(--line2)' }}>{ct[g]} ช่อง{tiles[g] ? '' : ' (สมมติ)'}</span>
+              </div>
+              {!tiles[g] && <span style={{ fontSize: 11, color: 'var(--mute)', marginTop: -6, padding: '0 2px' }}>ยังไม่ได้ตั้งแปลงกลุ่มนี้ใน My Farm · คิดเทียบเป็น {ct[g]} ช่อง</span>}
               {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
               {(more[g] ? rs : rs.slice(0, 3)).map((r, i) => {
                 const diff = r.fert == null || r.plain === -Infinity ? null : r.fert - r.plain
                 const neg = bestValue(r) <= 0
                 const top = i === 0 && !neg
                 return (
-                  <div style={{ borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, ...(top ? { background: '#F4FAF4', border: '1.5px solid var(--good)' } : { border: '1px solid var(--line2)' }) }}>
+                  <div style={{ borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, ...(top ? { background: '#F4FAF4', border: '1.5px solid var(--good)' } : { background: '#FFF', border: '1px solid var(--line2)' }) }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ width: 22, fontSize: 13, fontWeight: 700, color: top ? 'var(--good)' : 'var(--mute)', textAlign: 'center' }}>{i + 1}</span>
                       <K.Pic id={`img_${r.crop.id}`} size={36} r={8} />
@@ -260,7 +267,7 @@ export function AdvisorFresh() {
                 )
               })}
               {rs.length > 3 && <button onClick={() => setMore({ ...more, [g]: !more[g] })} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{more[g] ? 'ย่อกลับ' : `ดูเพิ่มเติม (${rs.length - 3})`}</button>}
-            </div>
+            </section>
           )
         })}
         <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · พืชโตครั้งเดียวนับปลูกซ้ำหลายรอบในฤดู (ค่าเมล็ดทุกรอบ ค่าปุ๋ยครั้งเดียว) · คิดเฉพาะที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
