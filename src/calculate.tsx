@@ -23,8 +23,8 @@ function useAll() {
   if (d instanceof Error) throw d
   return s && d ? { s, d } : null
 }
-const farmTiles = (s: SaveData) => {
-  const ps = s.plots.filter((p) => p.location === 'farm')
+const farmTiles = (s: SaveData, sel?: string[] | null) => {
+  const ps = s.plots.filter((p) => p.location === 'farm' && (!sel || sel.includes(p.id)))
   return { flower: ps.reduce((a, p) => a + p.split.flower, 0), once: ps.reduce((a, p) => a + p.split.once, 0), regrow: ps.reduce((a, p) => a + p.split.regrow, 0), total: ps.reduce((a, p) => a + p.tiles, 0), plots: ps.length }
 }
 const fertOf = (d: CalcData, s: SaveData) => d.fertilizers.find((f) => f.id === s.calc?.fertilizer) ?? d.fertilizers.find((f) => f.id === 'quality_fertilizer') ?? d.fertilizers[0] ?? null
@@ -187,10 +187,12 @@ export function AdvisorFresh() {
   const a = useAll()
   const [pickFert, setPickFert] = useState(false)
   const [cmp, setCmp] = useState<string | null>(null)
+  const [sel, setSel] = useState<string[] | null>(null)
   const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a) return <Loading />
   const { s, d } = a
-  const t = farmTiles(s)
+  const t = farmTiles(s, sel)
+  const farmPlots = s.plots.filter((p) => p.location === 'farm')
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
   const base = t.total || 1
   const ct = { flower: tiles.flower || base, once: tiles.once || base, regrow: tiles.regrow || base }
@@ -202,13 +204,35 @@ export function AdvisorFresh() {
       <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำปลูก" s={s} d={d} /></div>
       <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <ModeTabs mode="fresh" />
-        <a href="#/2" style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: 'var(--ink)' }}>
+        <div style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>ช่องปลูกจาก My Farm</span><span style={{ fontSize: 16, fontWeight: 700 }}>{n(t.total)} ช่อง · {t.plots} แปลง</span></span>
-            <K.Chev />
+            <a href="#/2" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>แก้แปลง</a>
           </span>
-          {t.total > 0 && <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden' }}>{(['flower', 'once', 'regrow'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k] }} />)}</div>}
-        </a>
+          {farmPlots.length > 1 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <button onClick={() => setSel(null)} style={{ height: 30, padding: '0 12px', borderRadius: 15, fontSize: 12, fontWeight: 700, border: sel ? '1px solid var(--line2)' : 0, background: sel ? '#FFF' : 'var(--ink)', color: sel ? 'var(--ink)' : '#FFF' }}>ทุกแปลง</button>
+            {farmPlots.map((p) => {
+              const on = !!sel?.includes(p.id)
+              return <button onClick={() => { const nx = on ? sel!.filter((x) => x !== p.id) : [...(sel ?? []), p.id]; setSel(nx.length ? nx : null) }} style={{ height: 30, padding: '0 12px', borderRadius: 15, fontSize: 12, fontWeight: 700, border: on ? 0 : '1px solid var(--line2)', background: on ? 'var(--ink)' : '#FFF', color: on ? '#FFF' : 'var(--ink)' }}>{on ? '✓ ' : ''}{p.name}</button>
+            })}
+          </div>}
+          {t.total > 0 && <>
+            <div style={{ display: 'flex', gap: 2, height: 12, borderRadius: 6, overflow: 'hidden', background: 'var(--line)' }}>
+              {(['once', 'regrow', 'flower'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k] }} />)}
+              {t.total - tiles.once - tiles.regrow - tiles.flower > 0 && <span style={{ flex: t.total - tiles.once - tiles.regrow - tiles.flower, background: 'var(--line)' }} />}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '4px 12px' }}>
+              {([...GROUPS, ['empty', 'ช่องว่าง']] as [string, string][]).map(([k, label]) => {
+                const v = k === 'empty' ? t.total - tiles.once - tiles.regrow - tiles.flower : tiles[k as Group]
+                if (k === 'empty' && v <= 0) return null
+                return <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: v ? 'var(--ink)' : 'var(--mute)' }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 3, background: k === 'empty' ? 'var(--line)' : COL[k as Group], flexShrink: 0 }} />
+                  <span style={{ flex: 1 }}>{label}</span><b>{n(v)}</b><span style={{ color: 'var(--mute)', width: 34, textAlign: 'right' }}>{Math.round((v / t.total) * 100)}%</span>
+                </span>
+              })}
+            </div>
+          </>}
+        </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 56, border: '1px solid var(--line2)', borderRadius: 14, background: '#FFF', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', textAlign: 'left' }}>
             {cf ? <K.Pic id={`img_${cf.id}`} size={30} r={7} /> : <span style={{ width: 30, height: 30, borderRadius: 7, background: 'var(--fill)', display: 'grid', placeItems: 'center', fontSize: 15 }}>✨</span>}
