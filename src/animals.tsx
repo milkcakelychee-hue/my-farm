@@ -85,7 +85,6 @@ export function AnimalHousing2() {
                       <Pic id={`img_animal_${r.a.id}`} size={24} r={6} frame={false} />
                       <span style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.35 }}><b>{r.a.name_en}</b> <span style={{ color: 'var(--good)', fontWeight: 700 }}>+{v}g/วัน/ตัว</span>{proc && r.proc ? <span style={{ color: 'var(--mute)' }}> · ทำ {r.proc.name}</span> : null}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--good)', flexShrink: 0 }}>ดูทั้งหมด ›</span>
-                      <button aria-label="ซ่อนคำแนะนำ" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleRec(true) }} style={{ width: 28, height: 28, flexShrink: 0, border: 0, borderRadius: 14, background: 'transparent', color: 'var(--mute)', fontSize: 14 }}>✕</button>
                     </a>
                   })()}
                 </>
@@ -101,7 +100,10 @@ export function AnimalHousing2() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '52px 16px 0' }}><Back title="บ้านสัตว์" right={hideRec ? <button onClick={() => toggleRec(false)} style={{ height: 32, padding: '0 12px', borderRadius: 16, border: '1px solid var(--line2)', background: '#FFF', fontSize: 12, fontWeight: 700, color: 'var(--good)' }}>แสดงคำแนะนำ</button> : undefined} /></div>
+      <div style={{ padding: '52px 16px 0' }}><Back title="บ้านสัตว์" right={<button role="switch" aria-checked={!hideRec} aria-label="แสดงคำแนะนำ" onClick={() => toggleRec(!hideRec)} style={{ display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', padding: 0, fontSize: 12, fontWeight: 700, color: hideRec ? 'var(--mute)' : 'var(--good)' }}>
+          แนะนำ
+          <span style={{ width: 42, height: 24, borderRadius: 12, background: hideRec ? 'var(--line2)' : 'var(--good)', position: 'relative', transition: 'background .15s' }}><span style={{ position: 'absolute', top: 2, left: hideRec ? 2 : 20, width: 20, height: 20, borderRadius: 10, background: '#FFF', boxShadow: '0 1px 3px rgba(0,0,0,.25)', transition: 'left .15s' }} /></span>
+        </button>} /></div>
       <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <div style={{ background: 'var(--ink)', color: '#FFF', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ fontSize: 13, color: '#BDBDBD' }}>เลี้ยงได้ทั้งฟาร์ม</span>
