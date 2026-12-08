@@ -248,6 +248,7 @@ export function AdvisorFresh() {
                       <Cmp label="ปลูกเปล่า" value={r.plain === -Infinity ? 'เก็บไม่ทัน' : sg(r.plain)} win={r.best === 'plain'} />
                       <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
                     </div>
+                    {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(tiles[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
                     {r.opts.length > 1 && <details>
                       <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)', cursor: 'pointer' }}>ดูทุกปุ๋ย ({r.opts.length})</summary>
                       {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · {r.crop.regrow_days ? `เก็บ ${o.harvests} ครั้ง` : `ปลูก ${o.harvests} รอบ`}</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
