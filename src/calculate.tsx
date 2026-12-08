@@ -31,27 +31,22 @@ const fertOf = (d: CalcData, s: SaveData) => d.fertilizers.find((f) => f.id === 
 
 /** ป้ายบอกว่าตัวเลขรวมโบนัสอาชีพหรือยัง */
 function BonusTag({ d, s }: { d: CalcData; s: SaveData }) {
-  const b = bonus(d, s)
-  const on = b.any
-  return (
-    <button onClick={() => goFarm('skills')} style={{ alignSelf: 'flex-start', height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', border: 0, borderRadius: 7, background: on ? '#E7EFCB' : '#F9DDD6', color: on ? GREEN : '#A63D2A', fontSize: 12, fontWeight: 700 }}>
-      {on ? 'รวมโบนัสอาชีพแล้ว' : 'ยังไม่รวมโบนัสอาชีพ · ตั้งค่า'}
-    </button>
-  )
+  const on = bonus(d, s).any
+  return <a href="#/2/skills" style={{ alignSelf: 'flex-start', height: 24, padding: '0 9px', display: 'inline-flex', alignItems: 'center', borderRadius: 12, background: on ? '#EAF4EA' : 'var(--accent-soft)', color: on ? 'var(--good)' : 'var(--accent-ink)', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>{on ? 'รวมโบนัสอาชีพแล้ว' : 'ยังไม่รวมโบนัสอาชีพ · ตั้งค่า'}</a>
 }
 const Tag = ({ bg, fg, children, h = 22 }: { bg: string; fg: string; children: ComponentChildren; h?: number }) =>
   <span style={{ flex: 'none', height: h, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 7, background: bg, color: fg, fontSize: h === 22 ? 11.5 : 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{children}</span>
 const Rank = ({ i }: { i: number }) => <span style={{ flex: 'none', width: 28, height: 28, borderRadius: 9, background: i === 0 ? BRAND160 : '#F4F1EB', color: '#26201A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{i + 1}</span>
-function Cmp({ label, value, win, sub, size = 19 }: { label: string; value: string; win?: boolean; sub?: string; size?: number }) {
+function Cmp({ label, value, win, sub, size = 17 }: { label: string; value: string; win?: boolean; sub?: string; size?: number }) {
   const neg = value.startsWith('−')
   return (
-    <div style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 1, ...(win ? { boxShadow: 'inset 0 0 0 2px #8FA83A', background: '#F5F9E4' } : { background: '#F6F0E4' }) }}>
+    <div style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 1, ...(win ? { border: '1.5px solid var(--good)', background: '#EAF4EA' } : { border: '1px solid var(--line2)', background: '#FFF' }) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontSize: 12, color: '#6B6157' }}>{label}</span>
-        <span style={{ fontSize: 11, fontWeight: 700, color: GREEN }}>{win ? '✓ ดีกว่า' : ' '}</span>
+        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{label}</span>
+        {win && <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--good)' }}>✓ ดีกว่า</span>}
       </div>
-      <span style={{ fontSize: size, fontWeight: 800, lineHeight: 1.3, color: neg ? '#A63D2A' : win ? GREEN : '#6B6157' }}>{value}</span>
-      {sub && <span style={{ fontSize: 11.5, color: '#6B6157', lineHeight: 1.3 }}>{sub}</span>}
+      <span style={{ fontSize: size, fontWeight: 700, color: neg ? 'var(--accent-ink)' : win ? 'var(--good)' : 'var(--soft)' }}>{value}</span>
+      {sub && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.3 }}>{sub}</span>}
     </div>
   )
 }
@@ -144,16 +139,16 @@ export function Calculate() {
 
 /* ---------- แถบสลับ ปลูกสด / แปรรูป ---------- */
 function ModeTabs({ mode }: { mode: 'fresh' | 'process' }) {
-  const t = (k: 'fresh' | 'process', title: string, sub: string) => {
-    const on = mode === k
-    return (
-      <button aria-pressed={on} onClick={() => goCalc(k)} style={{ flex: 1, minWidth: 0, height: 64, boxSizing: 'border-box', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 10, border: 0, borderRadius: 14, color: '#26201A', textAlign: 'left', ...(on ? { background: BRAND160, boxShadow: '0 3px 8px rgba(247,164,65,.3)', fontWeight: 700 } : { background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #E8D9B5', fontWeight: 600 }) }}>
-        <Slot size={30} r={8} on={on} ic={k === 'fresh' ? 'img_pumpkin' : 'img_keg'} />
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}><span style={{ fontSize: 15 }}>{title}</span><span style={{ fontSize: 11.5, fontWeight: 500, color: on ? '#26201A' : '#6B6157' }}>{sub}</span></span>
-      </button>
-    )
-  }
-  return <div style={{ display: 'flex', gap: 8 }}>{t('fresh', 'ปลูกสด', 'ขายผลผลิตเลย')}{t('process', 'แปรรูป', 'Keg · Jar')}</div>
+  return <K.Seg items={[{ v: 'fresh', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><K.Pic id="img_pumpkin" size={20} r={4} frame={false} />ปลูกสด</span> }, { v: 'process', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><K.Pic id="img_keg" size={20} r={4} frame={false} />แปรรูป</span> }]} value={mode} onChange={(v) => goCalc(v)} h={48} />
+}
+/** หัวหน้าย่อยของคำนวณ (ดีไซน์ใหม่) */
+function CHead({ title, s, d }: { title: string; s: SaveData; d: CalcData }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <K.Back title={title} onBack={() => goCalc()} right={<span style={{ fontSize: 12, color: 'var(--soft)', display: 'inline-flex', alignItems: 'center', gap: 4 }}><K.SIcon s={s.date.season} size={14} /> {s.date.day} · เหลือ {daysLeft(s)} วัน</span>} />
+      <div style={{ paddingLeft: 52 }}><BonusTag d={d} s={s} /></div>
+    </div>
+  )
 }
 const advHeader = (s: SaveData) => `${s.date.season} · วันที่ ${s.date.day} · เหลือ ${daysLeft(s)} วัน`
 
@@ -167,79 +162,68 @@ export function AdvisorFresh() {
   const tiles = { flower: t.flower, once: t.once, regrow: t.regrow }
   const fert = fertOf(d, s)
   const rows = freshPlan(d, s, tiles, fert?.id ?? null)
+  const grp = GROUPS.filter(([g]) => tiles[g] > 0)
   return (
-    <Body>
-      <SubHeader title="แนะนำปลูก" sub={advHeader(s)} back="" onBack={() => goCalc()} />
-      <BonusTag d={d} s={s} />
-      <ModeTabs mode="fresh" />
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 13, color: '#6B6157' }}>ช่องปลูกจาก My Farm</span><span style={{ fontSize: 18, fontWeight: 800 }}>{n(t.total)} ช่อง · {t.plots} แปลง</span></span>
-          <Small onClick={() => goFarm()}>แก้ที่ My Farm</Small>
-        </div>
-        <div style={{ display: 'flex', gap: 2, height: 14, borderRadius: 7, overflow: 'hidden', background: '#ECE6DC' }}>
-          {(['flower', 'once', 'regrow'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k], minWidth: 0 }} />)}
-        </div>
-      </Card>
-      <Card>
-        <span style={{ fontSize: 15, fontWeight: 800 }}>เทียบให้ 2 แบบ ต่อทุกพืช</span>
-        {[['#F6F0E4', 'ปลูกเปล่า', 'ปลูกปกติ ไม่ใส่ปุ๋ย · กำไร = ขายผลผลิต − ค่าเมล็ด'], ['#F5F9E4', 'ใส่ปุ๋ย', 'ใส่ปุ๋ยก่อนปลูก ผลผลิตคุณภาพดีขึ้นจึงขายได้แพงขึ้น · กำไร = ขายผลผลิต − ค่าเมล็ด − ค่าปุ๋ย']].map(([bg, h, b]) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ flex: 'none', width: 28, height: 28, borderRadius: 9, background: bg }} />
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.35 }}>{h}</span><span style={{ fontSize: 12.5, color: '#6B6157', lineHeight: 1.4 }}>{b}</span></span>
-          </div>
-        ))}
-        <button onClick={() => setPickFert(!pickFert)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: 0, borderRadius: 14, background: '#F6F0E4', color: '#26201A', textAlign: 'left' }}>
-          <Slot size={32} r={8} file={fert?.img ?? undefined} />
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 12, color: '#6B6157' }}>ปุ๋ยที่ใช้คำนวณ</span><span style={{ fontSize: 14, fontWeight: 700 }}>{fert ? `${fert.name_en} · ${n(fert.price)}g/ช่อง` : NA}</span></span>
-          {I.down}
-        </button>
-        {pickFert && d.fertilizers.map((f) => (
-          <button onClick={() => { updateSave((x) => ({ ...x, calc: { ...x.calc, fertilizer: f.id } })); setPickFert(false) }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, padding: '0 12px', border: 0, borderRadius: 14, color: '#26201A', textAlign: 'left', ...(f.id === fert?.id ? { background: BRAND160 } : { background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #E8D9B5' }) }}>
-            <Slot size={28} r={7} file={f.img ?? undefined} /><span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{f.name_en}</span><span style={{ fontSize: 13, fontWeight: 600 }}>{n(f.price)}g</span>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำปลูก" s={s} d={d} /></div>
+      <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <ModeTabs mode="fresh" />
+        <a href="#/2" style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: 'var(--ink)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>ช่องปลูกจาก My Farm</span><span style={{ fontSize: 16, fontWeight: 700 }}>{n(t.total)} ช่อง · {t.plots} แปลง</span></span>
+            <K.Chev />
+          </span>
+          {t.total > 0 && <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden' }}>{(['flower', 'once', 'regrow'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k] }} />)}</div>}
+        </a>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 56, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: 0, textAlign: 'left' }}>
+            <K.Pic id={fert ? `img_${fert.id}` : null} size={32} r={7} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>ปุ๋ยที่ใช้เทียบ</span><span style={{ fontSize: 14, fontWeight: 700 }}>{fert ? `${fert.name_en} · ${n(fert.price)}g/ช่อง` : NA}</span></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.4" aria-hidden="true" style={{ transform: pickFert ? 'rotate(90deg)' : 'none' }}><path d="M9 6l6 6-6 6" /></svg>
           </button>
-        ))}
-      </Card>
-      <Head title="กำไรทั้งแปลง" note="ตัวเลขคือกำไรรวมของทุกช่องในกลุ่ม" />
-      <Card gap={14}>
-      {GROUPS.filter(([g]) => tiles[g] > 0).map(([g, label], gi) => {
-        const rs = rows.filter((r) => r.group === g)
-        return (
-          <>
-            {gi > 0 && <Divider />}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span aria-hidden="true" style={{ flex: 'none', width: 10, height: 10, borderRadius: 3, background: COL[g] }} />
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 800 }}>{label}</span><span style={{ fontSize: 12.5, color: '#6B6157' }}>{tiles[g]} ช่อง</span>
+          {pickFert && d.fertilizers.map((f) => (
+            <button onClick={() => { updateSave((x) => ({ ...x, calc: { ...x.calc, fertilizer: f.id } })); setPickFert(false) }} style={{ minHeight: 48, border: 0, borderBottom: '1px solid var(--line)', background: f.id === fert?.id ? 'var(--fill2)' : 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px', textAlign: 'left' }}>
+              <K.Pic id={`img_${f.id}`} size={26} r={6} frame={false} /><span style={{ flex: 1, fontSize: 14, fontWeight: f.id === fert?.id ? 700 : 600 }}>{f.name_en}</span><span style={{ fontSize: 13, color: 'var(--soft)' }}>{n(f.price)}g</span>
+            </button>
+          ))}
+          <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>เทียบทุกพืช 2 แบบ: ปลูกเปล่า กับ ใส่ปุ๋ย (คุณภาพดีขึ้น แต่เสียค่าปุ๋ย)</span>
+        </div>
+        {grp.length === 0 && <K.Empty>ยังไม่มีช่องปลูก · ไปตั้งแปลงที่ My Farm ก่อน</K.Empty>}
+        {grp.map(([g, label]) => {
+          const rs = rows.filter((r) => r.group === g)
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <K.Label right={<span style={{ fontSize: 12, color: 'var(--mute)' }}>{tiles[g]} ช่อง · กำไรรวม</span>}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COL[g] }} />{label}</span></K.Label>
+              {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
+              {rs.map((r, i) => {
+                const diff = r.fert == null ? null : r.fert - r.plain
+                const neg = bestValue(r) <= 0
+                const top = i === 0 && !neg
+                return (
+                  <div style={{ borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, ...(top ? { background: '#F4FAF4', border: '1.5px solid var(--good)' } : { border: '1px solid var(--line2)' }) }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 22, fontSize: 13, fontWeight: 700, color: top ? 'var(--good)' : 'var(--mute)', textAlign: 'center' }}>{i + 1}</span>
+                      <K.Pic id={`img_${r.crop.id}`} size={36} r={8} />
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{r.crop.name_en}{top && <span style={{ height: 18, padding: '0 7px', borderRadius: 9, background: 'var(--good)', color: '#FFF', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>แนะนำ</span>}</span>
+                        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{r.crop.name_th ?? 'ชื่อไทย'} · {neg ? 'ขายไม่คุ้มค่าเมล็ด' : r.harvests > 1 ? `เก็บ ${r.harvests} ครั้ง` : `เก็บวันที่ ${r.lastDay}`}</span>
+                      </span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: neg ? 'var(--accent-ink)' : r.best === 'fert' && diff ? 'var(--good)' : 'var(--mute)', textAlign: 'right' }}>{neg ? 'ไม่คุ้มปลูก' : r.best === 'fert' && diff ? `ใส่ปุ๋ยคุ้ม ${sg(diff)}` : 'ไม่ต้องใส่ปุ๋ย'}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Cmp label="ปลูกเปล่า" value={sg(r.plain)} win={r.best === 'plain'} />
+                      <Cmp label="ใส่ปุ๋ย" value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-            {rs.length === 0 && <span style={{ fontSize: 13, color: '#6B6157' }}>ไม่มีพืชในกลุ่มนี้ที่เก็บทันก่อนสิ้นฤดู</span>}
-            {rs.map((r, i) => {
-              const diff = r.fert == null ? null : r.fert - r.plain
-              const neg = bestValue(r) <= 0
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Rank i={i} />
-                    <Slot size={40} r={10} file={r.crop.img ?? undefined} />
-                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>{r.crop.name_en}</span>
-                      <span style={{ fontSize: 12.5, color: '#6B6157', lineHeight: 1.35 }}>{r.crop.name_th ?? 'ชื่อไทย'} · {neg ? 'ขายไม่คุ้มค่าเมล็ด' : r.harvests > 1 ? `เก็บ ${r.harvests} ครั้ง` : `เก็บ ${s.date.season} ${r.lastDay}`}</span>
-                    </span>
-                    {neg ? <Tag bg="#F9DDD6" fg="#A63D2A">ไม่คุ้มปลูก</Tag> : r.best === 'fert' && diff ? <Tag bg="#E7EFCB" fg={GREEN}>ใส่ปุ๋ยคุ้ม {sg(diff)}</Tag> : <Tag bg="#F4F1EB" fg="#6B6157">ไม่ต้องใส่ปุ๋ย</Tag>}
-                  </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <Cmp label="ปลูกเปล่า" value={sg(r.plain)} win={r.best === 'plain'} />
-                    <Cmp label="ใส่ปุ๋ย" value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
-                  </div>
-                </div>
-              )
-            })}
-          </>
-        )
-      })}
-      </Card>
-      <Info title="เรียงยังไง">แต่ละกลุ่มเรียงจากกำไรมากไปน้อย โดยใช้แบบที่ดีกว่าของพืชนั้น · กรอบเขียว ✓ = แบบที่ควรเลือก · คิดเฉพาะพืชที่เก็บทันก่อนสิ้นฤดู และราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</Info>
-      <Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</Primary>
-    </Body>
+          )
+        })}
+        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>เรียงจากกำไรมากไปน้อย · คิดเฉพาะพืชที่เก็บทันก่อนสิ้นฤดู · ราคาเฉลี่ยตามโอกาสได้คุณภาพจากเลเวล Farming</span>
+        <K.Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</K.Primary>
+      </div>
+    </div>
   )
 }
 
