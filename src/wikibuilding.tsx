@@ -43,7 +43,7 @@ export function WikiBuilding2({ id }: { id: string }) {
       have = { title: c ? `มีแล้ว ${c} หลัง` : 'ยังไม่มี', sub: 'ตั้งได้ที่ My Farm › อาคาร' }
     }
   }
-  const best = kind && s && cd && !(cd instanceof Error) ? animalRows(cd, s, kind === 'coop' ? 'Coop' : 'Barn')[0] : undefined
+  const best = kind && s && cd && !(cd instanceof Error) ? animalRows(cd, s, kind === 'coop' ? 'Coop' : 'Barn').filter((r) => !r.locked)[0] : undefined
   const bestDay = best ? Math.max(best.sell ?? 0, best.proc?.perDay ?? 0) : 0
   const box = (label: string, v: preact.ComponentChildren) => (
     <div style={{ background: 'var(--fill2)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>

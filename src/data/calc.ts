@@ -176,20 +176,20 @@ export function processOptions(d: CalcData, s: SaveData, c: CropInfo): ProcessOp
 }
 
 /* ---------- สัตว์ ---------- */
-export type AnimalRow = { a: AnimalInfo; sell: number | null; proc: { name: string; perDay: number; machine: string } | null; payback: number | null }
+export type AnimalRow = { a: AnimalInfo; sell: number | null; proc: { name: string; perDay: number; machine: string } | null; payback: number | null; locked: boolean }
 export function animalRows(d: CalcData, s: SaveData, kind: 'Coop' | 'Barn'): AnimalRow[] {
   const b = bonus(d, s)
   const levels = s.animal_housing[kind === 'Coop' ? 'coop' : 'barn']
   const top = levels.length ? Math.max(...levels) : 0
-  return d.animals.filter((a) => a.building === kind && a.building_level <= top).map((a) => {
+  return d.animals.filter((a) => a.building === kind).map((a) => {
     const days = a.produce_days
     const sell = a.produce_price == null || !days ? null : Math.round((a.produce_price * b.animal) / days)
     const r = d.rules.find((x) => x.input_item_id === a.produce_id)
     const pp = r ? applyFormula(r.price_formula, a.produce_price) : null
     const proc = r && pp != null && days ? { name: r.output_name, perDay: Math.round(Math.floor(pp * b.artisan + 1e-6) / r.input_qty / days), machine: r.machine_id } : null
     const best = Math.max(sell ?? 0, proc?.perDay ?? 0)
-    return { a, sell, proc, payback: best > 0 ? Math.ceil(a.price / best) : null }
-  }).sort((x, y) => Math.max(y.proc?.perDay ?? 0, y.sell ?? 0) - Math.max(x.proc?.perDay ?? 0, x.sell ?? 0))
+    return { a, sell, proc, locked: a.building_level > top, payback: best > 0 ? Math.ceil(a.price / best) : null }
+  }).sort((x, y) => Number(x.locked) - Number(y.locked) || Math.max(y.proc?.perDay ?? 0, y.sell ?? 0) - Math.max(x.proc?.perDay ?? 0, x.sell ?? 0))
 }
 export function housingCap(d: { c: Record<string, number> }, s: SaveData, k: 'coop' | 'barn'): number | null {
   return s.animal_housing[k].reduce<number | null>((acc, l) => { const c = capacity(d as never, k, l); return acc == null || c == null ? null : acc + c }, 0)

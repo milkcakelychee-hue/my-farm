@@ -1,6 +1,5 @@
 // แท็บคำนวณ — บอร์ด 27 Calculate · 24 AdvisorFresh · 25 AdvisorProcess · 24b SeedPlan · 26 AnimalAdvisor · 28 Skills
 // ทุกตัวเลขมาจากฐานข้อมูลเกม + เซฟ · ตัวเลขรวมโบนัสอาชีพที่ตั้งไว้ (Blue เลือก "รวมโบนัสแล้ว + ป้ายบอก")
-import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { updateSave, useDraft, useSave } from './data/useSave'
 import {
@@ -9,12 +8,11 @@ import {
 } from './data/calc'
 import { useFarmData } from './data/farmdata'
 import type { SaveData, SkillName } from './data/save'
-import { BRAND160, Body, COL, Card, Count, Divider, Head, I, Info, Loading, NA, Slot, SubHeader, n } from './myfarm'
+import { BRAND160, Body, COL, Card, Count, Divider, Head, I, Loading, NA, Slot, SubHeader, n } from './myfarm'
 import { ConfirmDelete, Skeleton } from './ui'
 import * as K from './kit'
 
 export const goCalc = (sub?: string) => { location.hash = `#/3${sub ? '/' + sub : ''}` }
-const goFarm = (sub?: string) => { location.hash = `#/2${sub ? '/' + sub : ''}` }
 const sg = (v: number) => `${v < 0 ? '−' : '+'}${n(Math.abs(v))}g`
 const GREEN = '#3F5510'
 
@@ -34,7 +32,6 @@ function BonusTag({ d, s }: { d: CalcData; s: SaveData }) {
   const on = bonus(d, s).any
   return <a href="#/2/skills" style={{ alignSelf: 'flex-start', height: 24, padding: '0 9px', display: 'inline-flex', alignItems: 'center', borderRadius: 12, background: on ? '#EAF4EA' : 'var(--accent-soft)', color: on ? 'var(--good)' : 'var(--accent-ink)', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>{on ? 'รวมโบนัสอาชีพแล้ว' : 'ยังไม่รวมโบนัสอาชีพ · ตั้งค่า'}</a>
 }
-const Rank = ({ i }: { i: number }) => <span style={{ flex: 'none', width: 28, height: 28, borderRadius: 9, background: i === 0 ? BRAND160 : '#F4F1EB', color: '#26201A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{i + 1}</span>
 function Cmp({ label, value, win, sub, size = 17 }: { label: string; value: string; win?: boolean; sub?: string; size?: number }) {
   const neg = value.startsWith('−')
   return (
@@ -48,8 +45,6 @@ function Cmp({ label, value, win, sub, size = 17 }: { label: string; value: stri
     </div>
   )
 }
-const Small = ({ children, onClick }: { children: ComponentChildren; onClick: () => void }) =>
-  <button onClick={onClick} style={{ flex: 'none', height: 36, padding: '0 12px', border: 0, borderRadius: 10, background: '#F4F1EB', color: '#26201A', fontSize: 12.5, fontWeight: 700 }}>{children}</button>
 const DESC: Record<Group, string> = { once: 'เก็บครั้งเดียวแล้วปลูกใหม่', regrow: 'ปลูกครั้งเดียว เก็บได้หลายครั้ง', flower: 'ดอกไม้ ขายได้ / ใช้ทำน้ำผึ้ง' }
 const GROUPS: [Group, string][] = [['once', 'โตครั้งเดียว'], ['regrow', 'เก็บซ้ำได้'], ['flower', 'ไม้ดอก']]
 
@@ -95,7 +90,7 @@ export function Calculate() {
   const plan = seedPlan(rows, tiles, s.calc)
   const cost = plan.reduce((x, p) => x + p.cost, 0)
   const cc = housingCap(fd, s, 'coop'), cb = housingCap(fd, s, 'barn')
-  const animalsTop = (['Barn', 'Coop'] as const).map((k) => ({ k, r: animalRows(d, s, k)[0] })).filter((x) => x.r).sort((x, y) => (y.r.proc?.perDay ?? y.r.sell ?? 0) - (x.r.proc?.perDay ?? x.r.sell ?? 0))[0]
+  const animalsTop = (['Barn', 'Coop'] as const).map((k) => ({ k, r: animalRows(d, s, k).filter((r) => !r.locked)[0] })).filter((x) => x.r).sort((x, y) => (y.r.proc?.perDay ?? y.r.sell ?? 0) - (x.r.proc?.perDay ?? x.r.sell ?? 0))[0]
   const anc = fd.ancient
   const need = anc ? s.greenhouse.plants * anc.min_harvest * (fd.wine?.input_qty ?? 1) : null
   const short = need == null ? null : Math.max(0, need - s.machines.keg)
@@ -521,58 +516,62 @@ export function SeedPlan() {
 /* ---------- 26 · แนะนำเลี้ยงสัตว์ ---------- */
 export function AnimalAdvisor() {
   const a = useAll(); const fd = useFarmData()
+  const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a || !fd || fd instanceof Error) return <Loading />
   const { s, d } = a
   const cc = housingCap(fd, s, 'coop'), cb = housingCap(fd, s, 'barn')
   const every = (k: number | null) => (k == null ? NA : k === 1 ? 'ทุกวัน' : `ทุก ${k} วัน`)
-  const section = (kind: 'Coop' | 'Barn', cap: number | null) => {
+  const machines = [...new Set(d.rules.filter((r) => d.animals.some((x) => x.produce_id === r.input_item_id)).map((r) => d.machineNames[r.machine_id]))].filter(Boolean).join(', ')
+  const section = (kind: 'Coop' | 'Barn', label: string, cap: number | null) => {
     const rs = animalRows(d, s, kind)
-    const best = rs[0] ? Math.max(rs[0].proc?.perDay ?? 0, rs[0].sell ?? 0) : 0
+    const val = (r: (typeof rs)[number]) => Math.max(r.proc?.perDay ?? 0, r.sell ?? 0)
     return (
-      <Card gap={12}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Slot size={32} r={8} ic={`img_building_${kind.toLowerCase()}`} /><span style={{ flex: 1, fontSize: 16, fontWeight: 800 }}>{kind}</span><span style={{ fontSize: 12.5, color: '#6B6157' }}>เลี้ยงได้ {cap ?? '—'} ตัว</span>
+      <section style={{ background: 'var(--fill2)', borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, borderTop: `4px solid ${kind === 'Coop' ? '#E8A21C' : '#8A5A2B'}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 2px 0' }}>
+          <K.Pic id={`img_building_${kind.toLowerCase()}`} size={36} r={8} />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 19, fontWeight: 800 }}>{label}</span><span style={{ fontSize: 12, color: 'var(--mute)' }}>{kind}</span></span>
+          <span style={{ fontSize: 12, fontWeight: 700, background: '#FFF', borderRadius: 999, padding: '4px 10px', border: '1px solid var(--line2)' }}>{cap ? `เลี้ยงได้ ${cap} ตัว` : 'ยังไม่มีคอก'}</span>
         </div>
-        {!rs.length && <span style={{ fontSize: 13, color: '#6B6157' }}>ยังไม่มี {kind} · เพิ่มได้ที่ My Farm</span>}
-        {!!rs.length && cap != null && <div style={{ padding: '8px 10px', borderRadius: 12, background: '#F4F1EB', fontSize: 12.5, lineHeight: 1.45, color: GREEN }}>เต็มคอกด้วยอันดับ 1 ≈ <b>+{n(best * cap)}g/วัน</b></div>}
-        {rs.map((r, i) => {
+        {!cap && <span style={{ fontSize: 12, color: 'var(--mute)', padding: '0 2px' }}>ยังไม่มี{label} · ดูไว้ก่อนตัดสินใจสร้าง</span>}
+        {!!rs.length && !!cap && !rs[0].locked && <span style={{ background: '#FFF', borderRadius: 12, padding: '8px 10px', fontSize: 12, color: 'var(--ink2)' }}>ถ้าเลี้ยง {rs[0].a.name_en} เต็มคอก ≈ <b style={{ color: 'var(--good)' }}>+{n(val(rs[0]) * cap)}g/วัน</b></span>}
+        {(more[kind] ? rs : rs.slice(0, 3)).map((r, i) => {
           const procWin = (r.proc?.perDay ?? -1) > (r.sell ?? -1)
+          const top = i === 0 && !r.locked
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ opacity: r.locked ? 0.6 : 1, borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, ...(top ? { background: '#F4FAF4', border: '1.5px solid var(--good)' } : { background: '#FFF', border: '1px solid var(--line2)' }) }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Rank i={i} />
-                <Slot size={40} r={10} file={r.a.img ?? undefined} />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>{r.a.name_en}</span>
-                  <span style={{ fontSize: 12.5, color: '#6B6157', lineHeight: 1.35 }}>{r.a.name_th ?? 'ชื่อไทย'} · ซื้อ {n(r.a.price)}g</span>
+                <span style={{ width: 22, fontSize: 13, fontWeight: 700, color: top ? 'var(--good)' : 'var(--mute)', textAlign: 'center' }}>{i + 1}</span>
+                <K.Pic id={`img_animal_${r.a.id}`} size={36} r={8} />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{r.a.name_en}{top && <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--good)', color: '#FFF', borderRadius: 8, padding: '1px 7px' }}>แนะนำ</span>}</span>
+                  <span style={{ fontSize: 11, color: 'var(--mute)' }}>{r.locked ? `ต้องมี${label}ระดับ ${r.a.building_level}` : `${r.a.name_th ?? NA} · ซื้อ ${n(r.a.price)}g`}</span>
                 </span>
-                <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}><span style={{ fontSize: 11.5, color: '#6B6157' }}>คืนทุน</span><span style={{ fontSize: 14, fontWeight: 800 }}>{r.payback == null ? '—' : `~${r.payback} วัน`}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}><span style={{ fontSize: 11, color: 'var(--mute)' }}>คืนทุน</span><b style={{ fontSize: 14 }}>{r.payback == null ? NA : `~${r.payback} วัน`}</b></span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Cmp size={18} label="ขายเลย" value={r.sell == null ? NA : `+${n(r.sell)}g/วัน`} win={!procWin} sub={`${r.a.produce_name} · ${every(r.a.produce_days)}`} />
-                <Cmp size={18} label="แปรรูป" value={r.proc ? `+${n(r.proc.perDay)}g/วัน` : 'ไม่มี'} win={procWin} sub={r.proc?.name ?? '—'} />
+                <Cmp label="ขายเลย" value={r.sell == null ? NA : `+${n(r.sell)}g/วัน`} win={!procWin} sub={`${r.a.produce_name} · ${every(r.a.produce_days)}`} />
+                <Cmp label="แปรรูป" value={r.proc ? `+${n(r.proc.perDay)}g/วัน` : 'ไม่มี'} win={procWin} sub={r.proc?.name ?? '—'} />
               </div>
             </div>
           )
         })}
-      </Card>
+        {rs.length > 3 && <button onClick={() => setMore({ ...more, [kind]: !more[kind] })} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{more[kind] ? 'ย่อกลับ' : `ดูเพิ่มเติม (${rs.length - 3})`}</button>}
+      </section>
     )
   }
   return (
-    <Body>
-      <SubHeader title="แนะนำเลี้ยงสัตว์" sub="ตามคอกที่มี" onBack={() => goCalc()} />
-      <BonusTag d={d} s={s} />
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 13, color: '#6B6157' }}>คอกจาก My Farm</span><span style={{ fontSize: 18, fontWeight: 800 }}>Coop {cc ?? '—'} · Barn {cb ?? '—'} ตัว</span></span>
-          <Small onClick={() => goFarm('animals')}>แก้ที่ My Farm</Small>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำเลี้ยงสัตว์" s={s} d={d} /></div>
+      <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 12, color: 'var(--mute)' }}>คอกจาก My Farm</span><span style={{ fontSize: 16, fontWeight: 700 }}>เล้าไก่ {cc ?? 0} · โรงนา {cb ?? 0} ตัว</span></span>
+          <a href="#/2/animals" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>แก้คอก</a>
         </div>
-      </Card>
-      <Head title="กำไรต่อวันต่อตัว" note="เทียบขายเลย กับ แปรรูป" />
-      {section('Coop', cc)}
-      {section('Barn', cb)}
-      <Info title="คิดยังไง">ต่อวัน = ราคาผลผลิต ÷ จำนวนวันที่ได้ผลผลิต · "แปรรูป" ต้องมีเครื่อง ({[...new Set(d.rules.filter((r) => d.animals.some((a) => a.produce_id === r.input_item_id)).map((r) => d.machineNames[r.machine_id]))].filter(Boolean).join(', ')}) · คืนทุน = ราคาสัตว์ ÷ กำไรต่อวันแบบที่ดีกว่า · ใช้ผลผลิตปกติ ไม่นับผลผลิตขนาดใหญ่</Info>
-    </Body>
+        {section('Coop', 'เล้าไก่', cc)}
+        {section('Barn', 'โรงนา', cb)}
+        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>กำไรต่อวันต่อตัว = ราคาผลผลิต ÷ จำนวนวันที่ได้ผลผลิต · แปรรูปต้องมีเครื่อง ({machines || NA}) · คืนทุน = ราคาสัตว์ ÷ กำไรต่อวันแบบที่ดีกว่า</span>
+      </div>
+    </div>
   )
 }
 
