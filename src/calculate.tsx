@@ -34,8 +34,6 @@ function BonusTag({ d, s }: { d: CalcData; s: SaveData }) {
   const on = bonus(d, s).any
   return <a href="#/2/skills" style={{ alignSelf: 'flex-start', height: 24, padding: '0 9px', display: 'inline-flex', alignItems: 'center', borderRadius: 12, background: on ? '#EAF4EA' : 'var(--accent-soft)', color: on ? 'var(--good)' : 'var(--accent-ink)', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>{on ? 'รวมโบนัสอาชีพแล้ว' : 'ยังไม่รวมโบนัสอาชีพ · ตั้งค่า'}</a>
 }
-const Tag = ({ bg, fg, children, h = 22 }: { bg: string; fg: string; children: ComponentChildren; h?: number }) =>
-  <span style={{ flex: 'none', height: h, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 7, background: bg, color: fg, fontSize: h === 22 ? 11.5 : 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{children}</span>
 const Rank = ({ i }: { i: number }) => <span style={{ flex: 'none', width: 28, height: 28, borderRadius: 9, background: i === 0 ? BRAND160 : '#F4F1EB', color: '#26201A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{i + 1}</span>
 function Cmp({ label, value, win, sub, size = 17 }: { label: string; value: string; win?: boolean; sub?: string; size?: number }) {
   const neg = value.startsWith('−')
@@ -151,7 +149,6 @@ function CHead({ title, s, d }: { title: string; s: SaveData; d: CalcData }) {
     </div>
   )
 }
-const advHeader = (s: SaveData) => `${s.date.season} · วันที่ ${s.date.day} · เหลือ ${daysLeft(s)} วัน`
 
 /* ---------- 24 · แนะนำปลูก · ปลูกสด ---------- */
 /** อธิบายว่าปลูก/เก็บกี่รอบ วันไหน — ตามแบบที่ชนะ (ปลูกเปล่าหรือปุ๋ยที่ดีสุด) */
@@ -310,72 +307,73 @@ export function AdvisorFresh() {
 /* ---------- 25 · แนะนำปลูก · แปรรูป ---------- */
 export function AdvisorProcess() {
   const a = useAll()
+  const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a) return <Loading />
   const { s, d } = a
   const left = daysLeft(s)
-  const crops = d.crops.filter((c) => c.seasons?.split(',').includes(s.date.season) && c.category !== 'Flower' && c.growth_days <= left)
-  const list = crops.map((c) => ({ c, o: processOptions(d, s, c) })).filter((x) => x.o.length)
-    .sort((x, y) => Math.max(...y.o.map((o) => o.perPiece)) - Math.max(...x.o.map((o) => o.perPiece)))
-  const kegRules = (cat: string) => d.rules.find((r) => r.machine_id === 'keg' && r.input_category === cat)?.output_name ?? '—'
-  const jarRules = (cat: string) => d.rules.find((r) => r.machine_id === 'preserves_jar' && r.input_category === cat)?.output_name ?? '—'
-  const short = (m: string) => (m === 'keg' ? 'Keg' : 'Jar')
+  const b = bonus(d, s)
+  const crops = d.crops.filter((c) => c.seasons?.split(',').includes(s.date.season) && c.category !== 'Flower' && c.growth_days <= left && !c.seed_id.endsWith('_sapling'))
+  const best = (o: ReturnType<typeof processOptions>) => o.reduce((x, y) => (y.perPiece > x.perPiece ? y : x))
+  const list = crops.map((c) => ({ c, o: processOptions(d, s, c) })).filter((x) => x.o.length).sort((x, y) => best(y.o).perPiece - best(x.o).perPiece)
+  const rule = (m: string, cat: string) => d.rules.find((r) => r.machine_id === m && r.input_category === cat)?.output_name ?? NA
+  const MN: Record<string, string> = { keg: 'Keg', preserves_jar: 'Preserves Jar' }
+  const secs: [string, string, string][] = [['Fruit', 'ผลไม้', `Keg → ${rule('keg', 'Fruit')} · Jar → ${rule('preserves_jar', 'Fruit')}`], ['Vegetable', 'ผัก', `Keg → ${rule('keg', 'Vegetable')} · Jar → ${rule('preserves_jar', 'Vegetable')}`]]
   return (
-    <Body>
-      <SubHeader title="แนะนำปลูก" sub={advHeader(s)} onBack={() => goCalc()} />
-      <BonusTag d={d} s={s} />
-      <ModeTabs mode="process" />
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 13, color: '#6B6157' }}>เครื่องที่มี (จาก My Farm)</span><span style={{ fontSize: 16, fontWeight: 800 }}>Keg {s.machines.keg} · Jar {s.machines.preserves_jar}</span></span>
-          <Small onClick={() => goFarm()}>แก้ที่ My Farm</Small>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำปลูก" s={s} d={d} /></div>
+      <div style={{ padding: '16px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <ModeTabs mode="process" />
+        <div style={{ border: '1px solid var(--line2)', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, color: 'var(--mute)' }}>เครื่องที่มี (จาก My Farm)</span>
+            <span style={{ display: 'flex', gap: 14 }}>
+              {(['keg', 'preserves_jar'] as const).map((m) => <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><K.Pic id={`img_${m}`} size={28} r={7} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><b style={{ fontSize: 16 }}>{s.machines[m]}</b><span style={{ fontSize: 11, color: 'var(--mute)' }}>{MN[m]}</span></span></span>)}
+            </span>
+          </span>
+          <a href="#/2" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>แก้เครื่อง</a>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '10px 12px', borderRadius: 14, background: '#F6F0E4', fontSize: 12.5, lineHeight: 1.5, color: '#4F463D' }}>
-          <span><b>Keg</b> · ผลไม้ → {kegRules('Fruit')} · ผัก → {kegRules('Vegetable')}</span>
-          <span><b>Jar</b> · ผลไม้ → {jarRules('Fruit')} · ผัก → {jarRules('Vegetable')}</span>
-        </div>
-      </Card>
-      <Head title="เทียบ Keg กับ Jar" note="ต่อพืชแต่ละชนิด" />
-      {list.map(({ c, o }) => {
-        const bp = o.reduce((x, y) => (y.perPiece > x.perPiece ? y : x))
-        const bd = o.reduce((x, y) => (y.perDay > x.perDay ? y : x))
-        const same = bp.machine === bd.machine
-        return (
-          <Card gap={8}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Slot size={40} r={10} file={c.img ?? undefined} />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.3 }}>{c.name_en}</span>
-                <span style={{ fontSize: 12.5, color: '#6B6157' }}>{c.name_th ?? 'ชื่อไทย'} · ขายสด {n(Math.floor(c.sell_price * bonus(d, s).crop))}g</span>
+        {secs.map(([cat, label, desc]) => {
+          const rs = list.filter((x) => x.c.category === cat)
+          return (
+            <section style={{ background: 'var(--fill2)', borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, borderTop: `4px solid ${cat === 'Fruit' ? '#E8481C' : '#2E7D32'}` }}>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '2px 2px 4px' }}>
+                <span style={{ fontSize: 19, fontWeight: 800 }}>{label}</span>
+                <span style={{ fontSize: 12, color: 'var(--mute)' }}>{desc}</span>
               </span>
-              {o.length > 1 && (same ? <Tag h={24} bg="#E7EFCB" fg={GREEN}>{short(bp.machine)} ชนะทั้งคู่</Tag> : <Tag h={24} bg="#FFE3A8" fg="#7A4C08">ต่อวัน → {short(bd.machine)}</Tag>)}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#6B6157' }}>
-              <span style={{ flex: 'none', width: 30 }} /><span style={{ flex: 1 }} /><span style={{ flex: 'none', width: 76, textAlign: 'center' }}>ต่อชิ้น</span><span style={{ flex: 'none', width: 76, textAlign: 'center' }}>ต่อวัน</span>
-            </div>
-            {o.map((x) => (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Slot size={30} r={8} file={d.img[x.machine]} />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.3 }}>{short(x.machine)} · {x.days} วัน</span>
-                  <span style={{ fontSize: 12, color: '#6B6157', lineHeight: 1.3 }}>{x.rule.output_name} ขาย {n(x.price)}g</span>
-                </span>
-                {[x.perPiece, x.perDay].map((v, i) => {
-                  const win = o.length > 1 && (i === 0 ? bp : bd) === x
-                  return (
-                    <div style={{ flex: 'none', width: 76, boxSizing: 'border-box', padding: '5px 4px', borderRadius: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', ...(win ? { boxShadow: 'inset 0 0 0 2px #8FA83A', background: '#F5F9E4' } : { background: '#F6F0E4' }) }}>
-                      <span style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.35, color: v < 0 ? '#A63D2A' : win ? GREEN : '#6B6157' }}>{sg(v)}</span>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, color: GREEN }}>{win ? '✓ คุ้มสุด' : ' '}</span>
+              {rs.length === 0 && <span style={{ fontSize: 13, color: 'var(--mute)' }}>ไม่มี{label}ที่ปลูกทันในฤดูนี้</span>}
+              {(more[cat] ? rs : rs.slice(0, 3)).map(({ c, o }, i) => {
+                const bp = best(o)
+                const fresh = Math.floor(c.sell_price * b.crop)
+                const top = i === 0
+                return (
+                  <div style={{ borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, ...(top ? { background: '#F4FAF4', border: '1.5px solid var(--good)' } : { background: '#FFF', border: '1px solid var(--line2)' }) }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 22, fontSize: 13, fontWeight: 700, color: top ? 'var(--good)' : 'var(--mute)', textAlign: 'center' }}>{i + 1}</span>
+                      <K.Pic id={`img_${c.id}`} size={36} r={8} />
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>{c.name_en}{top && <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--good)', color: '#FFF', borderRadius: 8, padding: '1px 7px' }}>แนะนำ</span>}</span>
+                        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{c.name_th ?? NA}</span>
+                      </span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--good)', textAlign: 'right' }}>ใส่ {MN[bp.machine]}</span>
                     </div>
-                  )
-                })}
-              </div>
-            ))}
-          </Card>
-        )
-      })}
-      <Info title="อ่านยังไง">ต่อชิ้น = ได้เพิ่มจากขายสด 1 ชิ้น · ต่อวัน = ต่อชิ้น ÷ วันที่เครื่องใช้ (สมมติว่าใส่ใหม่ทันทีที่เสร็จ) · ป้ายสีส้ม = ผลเปลี่ยนเมื่อดูต่อวัน · ราคาแปรรูปตามสูตรในฐานข้อมูล</Info>
-      <Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</Primary>
-    </Body>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Cmp label="ขายสด" value={`${n(fresh)}g`} sub="ต่อชิ้น" />
+                      {o.map((x) => <Cmp label={MN[x.machine]} value={`${n(x.price)}g`} win={x === bp} sub={`${x.rule.output_name} · ${x.days} วัน`} />)}
+                    </div>
+                    <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>
+                      {o.map((x, j) => <>{j > 0 && ' · '}{MN[x.machine]} ได้เพิ่ม <b style={{ color: x.perPiece > 0 ? 'var(--ink2)' : 'var(--accent-ink)' }}>{sg(x.perPiece)}/ชิ้น</b> ({sg(x.perDay)}/วัน)</>)}
+                    </span>
+                  </div>
+                )
+              })}
+              {rs.length > 3 && <button onClick={() => setMore({ ...more, [cat]: !more[cat] })} style={{ minHeight: 40, borderRadius: 12, border: '1px solid var(--line2)', background: '#FFF', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{more[cat] ? 'ย่อกลับ' : `ดูเพิ่มเติม (${rs.length - 3})`}</button>}
+            </section>
+          )
+        })}
+        <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.5 }}>ได้เพิ่ม/ชิ้น = ราคาแปรรูป − ราคาขายสด · ต่อวัน = ได้เพิ่ม/ชิ้น ÷ วันที่เครื่องใช้ · ราคาตามสูตรในฐานข้อมูล รวมโบนัสอาชีพแล้วถ้าตั้งไว้</span>
+        <K.Primary onClick={() => goCalc('seeds')}>ใช้แผนนี้ → ซื้อเมล็ด</K.Primary>
+      </div>
+    </div>
   )
 }
 
