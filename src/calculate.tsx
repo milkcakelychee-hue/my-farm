@@ -186,6 +186,7 @@ function Rounds({ r, day, season }: { r: FreshRow; day: number; season: string }
 export function AdvisorFresh() {
   const a = useAll()
   const [pickFert, setPickFert] = useState(false)
+  const [cmp, setCmp] = useState<string | null>(null)
   const [more, setMore] = useState<Record<string, boolean>>({})
   if (!a) return <Loading />
   const { s, d } = a
@@ -195,6 +196,7 @@ export function AdvisorFresh() {
   const ct = { flower: tiles.flower || base, once: tiles.once || base, regrow: tiles.regrow || base }
   const rows = freshPlan(d, s, ct)
   const grp = GROUPS
+  const cf = cmp ? d.fertilizers.find((f) => f.id === cmp) ?? null : null
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '52px 16px 0' }}><CHead title="แนะนำปลูก" s={s} d={d} /></div>
@@ -208,22 +210,29 @@ export function AdvisorFresh() {
           {t.total > 0 && <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden' }}>{(['flower', 'once', 'regrow'] as const).map((k) => tiles[k] > 0 && <span style={{ flex: tiles[k], background: COL[k] }} />)}</div>}
         </a>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 52, border: 0, borderBottom: '1px solid var(--line)', background: 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: 0, textAlign: 'left' }}>
-            <span style={{ display: 'flex' }}>{d.fertilizers.filter((f) => f.kind !== 'none').slice(0, 4).map((f, i) => <span style={{ marginLeft: i ? -8 : 0 }}><K.Pic id={`img_${f.id}`} size={26} r={6} /></span>)}</span>
-            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 14, fontWeight: 700 }}>เทียบปุ๋ยทุกชนิด · {d.fertilizers.filter((f) => f.kind !== 'none').length} แบบ</span><span style={{ fontSize: 11, color: 'var(--mute)' }}>แต่ละพืชเลือกปุ๋ยที่กำไรสุดให้</span></span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="2.4" aria-hidden="true" style={{ transform: pickFert ? 'rotate(90deg)' : 'none' }}><path d="M9 6l6 6-6 6" /></svg>
+          <button onClick={() => setPickFert(!pickFert)} style={{ minHeight: 56, border: '1px solid var(--line2)', borderRadius: 14, background: '#FFF', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', textAlign: 'left' }}>
+            {cf ? <K.Pic id={`img_${cf.id}`} size={30} r={7} /> : <span style={{ width: 30, height: 30, borderRadius: 7, background: 'var(--fill)', display: 'grid', placeItems: 'center', fontSize: 15 }}>✨</span>}
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 11, color: 'var(--mute)' }}>เทียบปลูกเปล่ากับ</span><span style={{ fontSize: 14, fontWeight: 700 }}>{cf ? cf.name_en : 'ปุ๋ยที่คุ้มสุด (เลือกให้อัตโนมัติ)'}</span></span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>เปลี่ยน</span>
           </button>
-          {pickFert && d.fertilizers.map((f) => (
-            <div style={{ minHeight: 48, borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0', opacity: f.kind === 'none' ? 0.5 : 1 }}>
-              <K.Pic id={`img_${f.id}`} size={26} r={6} frame={false} />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 13, fontWeight: 700 }}>{f.name_en}</span>
-                <span style={{ fontSize: 11, color: 'var(--mute)' }}>{f.kind === 'quality' ? `คุณภาพ ระดับ ${f.level}` : f.kind === 'speed' ? `โตเร็วขึ้น ${f.pct}%` : 'ไม่มีผลกับกำไร (ช่วยเก็บน้ำ)'}</span>
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: f.price == null ? 'var(--mute)' : 'var(--ink)', textAlign: 'right', maxWidth: '40%' }}>{f.price != null ? `${n(f.price)}g/ช่อง` : f.buy ? f.buy.split(' · ')[0] : NA}</span>
-            </div>
-          ))}
-          <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>ปุ๋ยที่ต้องแลกด้วย Qi Gem / Cinder Shard ไม่นับเป็นตัวเลือกหลัก แต่ดูตัวเลขได้ใน "ดูทุกปุ๋ย" (ไม่คิดค่าปุ๋ย)</span>
+          {pickFert && <div style={{ display: 'flex', flexDirection: 'column', marginTop: 6 }}>
+            {[null, ...d.fertilizers].map((f) => {
+              const on = (f?.id ?? null) === cmp
+              const off = f?.kind === 'none'
+              return (
+                <button disabled={off} onClick={() => { setCmp(f?.id ?? null); setPickFert(false) }} style={{ minHeight: 52, border: 0, borderBottom: '1px solid var(--line)', background: on ? '#FFF4EF' : 'transparent', display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px', textAlign: 'left', opacity: off ? 0.45 : 1, color: 'var(--ink)' }}>
+                  {f ? <K.Pic id={`img_${f.id}`} size={26} r={6} frame={false} /> : <span style={{ width: 26, textAlign: 'center', fontSize: 15 }}>✨</span>}
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700 }}>{f ? f.name_en : 'ปุ๋ยที่คุ้มสุด (อัตโนมัติ)'}</span>
+                    <span style={{ fontSize: 11, color: 'var(--mute)' }}>{!f ? 'แต่ละพืชเลือกปุ๋ยที่ซื้อด้วยเงินได้และกำไรสุดให้' : f.kind === 'quality' ? `เพิ่มโอกาสได้ของคุณภาพดี ระดับ ${f.level}` : f.kind === 'speed' ? `โตเร็วขึ้น ${f.pct}%` : 'ไม่มีผลกับกำไร (ช่วยเก็บน้ำ)'}</span>
+                  </span>
+                  {f && <span style={{ fontSize: 12, fontWeight: 600, color: f.price == null ? 'var(--mute)' : 'var(--ink)', textAlign: 'right', maxWidth: '38%' }}>{f.price != null ? `${n(f.price)}g/ช่อง` : f.buy ? f.buy.split(' · ')[0] : NA}</span>}
+                  {on && <span style={{ color: 'var(--accent)', fontWeight: 800 }}>✓</span>}
+                </button>
+              )
+            })}
+            <span style={{ fontSize: 11, color: 'var(--mute)', paddingTop: 6 }}>ปุ๋ยที่ซื้อด้วยเงินไม่ได้ (Qi Gem ฯลฯ) ยังไม่คิดค่าปุ๋ย</span>
+          </div>}
         </div>
         {grp.map(([g, label]) => {
           const rs = rows.filter((r) => r.group === g)
@@ -256,13 +265,10 @@ export function AdvisorFresh() {
                     {!neg && <Rounds r={r} day={s.date.day} season={s.date.season} />}
                     <div style={{ display: 'flex', gap: 8 }}>
                       <Cmp label="ปลูกเปล่า" value={r.plain === -Infinity ? 'เก็บไม่ทัน' : sg(r.plain)} win={r.best === 'plain'} />
-                      <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />
+                      {cf ? (() => { const o = r.opts.find((x) => x.fert.id === cf.id); return <Cmp label={cf.name_en} value={o ? sg(o.value) : 'เก็บไม่ทัน'} win={!!o && (r.plain === -Infinity || o.value > r.plain)} sub={o && o.harvests !== r.harvests ? (r.crop.regrow_days ? `เก็บ ${o.harvests} ครั้ง` : `ปลูก ${o.harvests} รอบ`) : undefined} /> })()
+                        : <Cmp label={r.bestFert ? r.bestFert.name_en : 'ใส่ปุ๋ย'} value={r.fert == null ? NA : sg(r.fert)} win={r.best === 'fert'} />}
                     </div>
                     {!neg && <span style={{ fontSize: 11, color: 'var(--mute)', lineHeight: 1.45 }}>ตัวเลขคือ <b style={{ color: 'var(--ink2)' }}>กำไรสุทธิ</b> ของทั้ง {n(ct[g])} ช่อง ตั้งแต่วันนี้ถึงจบฤดู = ขายผลผลิตทั้งหมด − ค่าเมล็ด − ค่าปุ๋ย</span>}
-                    {r.opts.length > 1 && <details>
-                      <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--soft)', cursor: 'pointer' }}>ดูทุกปุ๋ย ({r.opts.length})</summary>
-                      {r.opts.map((o) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 12 }}><K.Pic id={`img_${o.fert.id}`} size={18} r={4} frame={false} /><span style={{ flex: 1 }}>{o.fert.name_en}{o.fert.price == null && <span style={{ color: 'var(--mute)' }}> · Qi Gem</span>}{o.harvests !== r.harvests && <span style={{ color: 'var(--mute)' }}> · {r.crop.regrow_days ? `เก็บ ${o.harvests} ครั้ง` : `ปลูก ${o.harvests} รอบ`}</span>}</span><span style={{ fontWeight: 700, color: o.value < 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>{sg(o.value)}</span></div>)}
-                    </details>}
                   </div>
                 )
               })}
