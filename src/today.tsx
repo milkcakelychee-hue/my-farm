@@ -1,4 +1,5 @@
 // แท็บ 0 · วันนี้ (รีดีไซน์ — บอร์ด 01 แบบ A)
+import { PickDate } from './pickdate'
 import { useEffect, useState } from 'preact/hooks'
 import { query } from './data/gamedb'
 import { listSaves, setActiveId, type GameDate, type SaveData, type Todo } from './data/save'
@@ -23,6 +24,7 @@ export function Today() {
   const [showDone, setShowDone] = useState(false)
   const [view, setView] = useState<number | null>(null)          // วันที่กำลังดู (dayIndex) · null = วันในเซฟ
   const [saves, setSaves] = useState<SaveData[] | null>(null)
+  const [setDate, setSetDate] = useState(false)
   const [, bump] = useState(0)
   useEffect(() => { loadEvents().then(setEvents, () => setEvents([])) }, [])
   if (!s) return null
@@ -64,10 +66,12 @@ export function Today() {
     <div style={{ position: 'relative', minHeight: '100%' }}>
       <div style={{ padding: '56px 16px 110px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <button aria-label="ตั้งวันในเกม" onClick={() => setSetDate(true)} style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 2, color: 'var(--ink)' }}>
             <span style={{ fontSize: 13, color: 'var(--soft)', fontWeight: 500 }}>ปีที่ {vd.year} · <SIcon s={vd.season} /></span>
-            <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em' }}>วันที่ {vd.day}</h1>
-          </div>
+            <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.02em', display: 'flex', alignItems: 'center', gap: 8 }}>วันที่ {vd.day}
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', border: '1px solid var(--line2)', borderRadius: 14, padding: '4px 10px', letterSpacing: 0 }}>เปลี่ยนวัน</span>
+            </h1>
+          </button>
           <button aria-label="เปลี่ยนเซฟ" onClick={() => listSaves().then(setSaves)} style={{ height: 44, padding: '0 12px', border: '1px solid var(--line2)', borderRadius: 12, background: '#FFF', display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, maxWidth: 170 }}>
             <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flexShrink: 0 }} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
@@ -167,6 +171,7 @@ export function Today() {
       </div>
 
 
+      {setDate && <PickDate title="ตอนนี้ในเกมคือวันไหน" value={s.date} onPick={(d) => { updateSave((x) => ({ ...x, date: d })); setView(null); setSetDate(false) }} onClose={() => setSetDate(false)} />}
       {saves && (
         <Sheet title="เปลี่ยนเซฟ" onClose={() => setSaves(null)}>
           <Label>เซฟในเครื่อง</Label>
