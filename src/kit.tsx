@@ -1,6 +1,7 @@
 // ชิ้นส่วนกลางของดีไซน์ใหม่ (รีดีไซน์ 2026-11) — หน้าที่ทำใหม่ใช้ไฟล์นี้ ไม่ใช้ ui.tsx เดิม
 import type { ComponentChildren, JSX } from 'preact'
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
+import { createPortal } from 'preact/compat'
 import { icon } from './data/icons'
 
 type S = JSX.CSSProperties
@@ -148,9 +149,19 @@ export function BottomNav({ tab, onTab }: { tab: number; onTab: (i: number) => v
 
 /** แผ่นเลื่อนขึ้นจากด้านล่าง */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
-  return (
-    <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFF', borderRadius: '24px 24px 0 0', padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '92%', overflowY: 'auto' }}>
+  // คีย์บอร์ด iPhone เปิด: ยกแผ่นขึ้นพ้นคีย์บอร์ด ปุ่มล่างสุดจะได้กดได้
+  const [kb, setKb] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const f = () => setKb(Math.max(0, window.innerHeight - vv.height - vv.offsetTop))
+    f(); vv.addEventListener('resize', f); vv.addEventListener('scroll', f)
+    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f) }
+  }, [])
+  // วางที่ body (ไม่อยู่ใน main ที่เลื่อนได้) — บน iPhone แผ่นจึงอยู่เหนือเมนูล่าง และเลื่อนเนื้อหาในแผ่นได้
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: kb, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFF', borderRadius: '24px 24px 0 0', padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '92%', overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ width: 40, height: 5, borderRadius: 3, background: '#DDD', alignSelf: 'center' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em' }}>{title}</h1>
@@ -160,7 +171,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

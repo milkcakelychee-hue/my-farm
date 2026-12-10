@@ -236,7 +236,7 @@ export function App() {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--page-bg)' }}>
       {(boot >= 0 || route.sub === 'splash') && <div onClick={() => route.sub === 'splash' && nav(4)}><Splash progress={route.sub === 'splash' ? 45 : boot || 45} /></div>}
-      <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <main style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {!online && <div style={{ padding: '52px 16px 0', marginBottom: -38 }}><OfflineBanner /></div>}
         {body}
       </main>
